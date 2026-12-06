@@ -5,10 +5,17 @@ import type { Chain as HavenAolChain } from "haven-aol";
 import type { HavenOsConfig } from "./config";
 import type { Eip1193Provider } from "./evm";
 import { signEip712TypedData } from "./evm";
-import { decryptFileFee, isFeeEnvelope } from "./fee";
+import { decryptFileFee } from "./fee";
+import {
+  closeFeeStreamSession,
+  ensureFeeStreamServiceWorker,
+  FeeStreamingSession,
+  registerFeeStreamSession,
+} from "./feeStream";
 import { currentEpochNow, type HavenEntity, type HavenGateRef } from "./protocol";
 
 export { decryptFileFee, decryptFileFeeRange, deriveFeeKid, encryptFileFee, isFeeEnvelope } from "./fee";
+export { closeFeeStreamSession, ensureFeeStreamServiceWorker, FeeStreamingSession } from "./feeStream";
 
 export interface UnlockedEpochEntry {
   cacheKey: string;
@@ -356,6 +363,35 @@ export async function fetchAndDecryptEntityMedia(
     `${config.ipfsGateway.replace(/\/+$/, "")}/ipfs/${piece}`,
   ];
 
+  const aesKey = unwrapAesKeyFromGateJson(entity.gateJson, vetKey);
+
+  // Progressive seekable FEE streaming (O(1) CARv1 index + pre-unwrapped CEK + HTTP Range)
+  if (await ensureFeeStreamServiceWorker()) {
+    for (const url of urls) {
+      try {
+        const headers: Record<string, string> = {};
+        if (config.synapseApiKey && url.startsWith(config.synapseBaseUrl)) {
+          headers["X-API-KEY"] = config.synapseApiKey;
+        }
+        const session = await FeeStreamingSession.open({
+          url,
+          headers,
+          kek: aesKey,
+          mimeType: entity.mimeType || "application/octet-stream",
+        });
+        if (session) {
+          return {
+            blobUrl: registerFeeStreamSession(session),
+            mimeType: entity.mimeType || "application/octet-stream",
+            bytes: session.totalPlaintextLength,
+          };
+        }
+      } catch {
+        // Try next URL or fall back to full-buffer download
+      }
+    }
+  }
+
   let cipherBytes: Uint8Array | null = null;
   let lastErr = "Failed to fetch encrypted bytes";
   for (const url of urls) {
@@ -379,7 +415,6 @@ export async function fetchAndDecryptEntityMedia(
     throw new Error(`Could not retrieve piece ${piece.slice(0, 16)}… (${lastErr})`);
   }
 
-  const aesKey = unwrapAesKeyFromGateJson(entity.gateJson, vetKey);
   const plain = await openFramedAesGcm(cipherBytes, aesKey);
   const blob = new Blob([plain.slice()], { type: entity.mimeType || "application/octet-stream" });
   return {

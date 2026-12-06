@@ -5,7 +5,10 @@ import type { Chain as HavenAolChain } from "haven-aol";
 import type { HavenOsConfig } from "./config";
 import type { Eip1193Provider } from "./evm";
 import { signEip712TypedData } from "./evm";
+import { decryptFileFee, isFeeEnvelope } from "./fee";
 import { currentEpochNow, type HavenEntity, type HavenGateRef } from "./protocol";
+
+export { decryptFileFee, decryptFileFeeRange, deriveFeeKid, encryptFileFee, isFeeEnvelope } from "./fee";
 
 export interface UnlockedEpochEntry {
   cacheKey: string;
@@ -293,6 +296,9 @@ export function unwrapAesKeyFromGateJson(gateJson: string, vetKey: VetKey): Uint
  * with fallback to legacy `[12-byte IV][ct+16 tag]`.
  */
 export async function openFramedAesGcm(sealedBytes: Uint8Array, rawAesKey: Uint8Array): Promise<Uint8Array> {
+  if (isFeeEnvelope(sealedBytes)) {
+    return decryptFileFee(sealedBytes, rawAesKey);
+  }
   if (sealedBytes.length <= FRAME_MAGIC_MIN + 16) {
     throw new Error("Sealed payload too short");
   }

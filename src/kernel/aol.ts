@@ -22,7 +22,6 @@ export interface UnlockedEpochEntry {
   vetKey: VetKey;
 }
 
-const FRAME_MAGIC_MIN = 12;
 
 function bytesToHex(bytes: Uint8Array): `0x${string}` {
   let out = "0x";
@@ -296,60 +295,7 @@ export function unwrapAesKeyFromGateJson(gateJson: string, vetKey: VetKey): Uint
  * with fallback to legacy `[12-byte IV][ct+16 tag]`.
  */
 export async function openFramedAesGcm(sealedBytes: Uint8Array, rawAesKey: Uint8Array): Promise<Uint8Array> {
-  if (isFeeEnvelope(sealedBytes)) {
-    return decryptFileFee(sealedBytes, rawAesKey);
-  }
-  if (sealedBytes.length <= FRAME_MAGIC_MIN + 16) {
-    throw new Error("Sealed payload too short");
-  }
-  const key = await crypto.subtle.importKey("raw", rawAesKey.slice(), { name: "AES-GCM" }, false, ["decrypt"]);
-  const baseIv = sealedBytes.slice(0, 12);
-
-  // Try framed format first
-  try {
-    const view = new DataView(sealedBytes.buffer, sealedBytes.byteOffset, sealedBytes.byteLength);
-    let offset = 12;
-    const chunks: Uint8Array[] = [];
-    let expectedIdx = 0;
-
-    while (offset + 8 <= sealedBytes.length) {
-      const idx = view.getUint32(offset, true);
-      const len = view.getUint32(offset + 4, true);
-      offset += 8;
-      if (idx !== expectedIdx || len < 16 || offset + len > sealedBytes.length) {
-        throw new Error("Not framed");
-      }
-      const chunkCt = sealedBytes.slice(offset, offset + len);
-      offset += len;
-
-      // Chunk IV = base IV with BE64(index) XORed into bytes 4..12
-      const iv = new Uint8Array(baseIv);
-      const idxBig = BigInt(idx);
-      for (let b = 0; b < 8; b++) {
-        iv[11 - b] ^= Number((idxBig >> BigInt(b * 8)) & 0xffn);
-      }
-
-      const pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, chunkCt));
-      chunks.push(pt);
-      expectedIdx++;
-    }
-
-    if (offset === sealedBytes.length && chunks.length > 0) {
-      const total = chunks.reduce((acc, c) => acc + c.length, 0);
-      const out = new Uint8Array(total);
-      let pos = 0;
-      for (const c of chunks) {
-        out.set(c, pos);
-        pos += c.length;
-      }
-      return out;
-    }
-  } catch {
-    // Fall back to legacy single-frame [12-byte IV][ciphertext+tag]
-  }
-
-  const legacyCt = sealedBytes.slice(12);
-  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: baseIv }, key, legacyCt));
+  return decryptFileFee(sealedBytes, rawAesKey);
 }
 
 export async function decryptEntityText(entity: HavenEntity, vetKey: VetKey): Promise<string> {

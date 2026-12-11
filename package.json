@@ -18,7 +18,7 @@
     "blurhash": "2.0.5",
     "ethers": "6.17.0",
     "fflate": "0.8.3",
-    "filecoin-encryption-envelope": "^0.1.2",
+    "filecoin-encryption-envelope": "0.1.2",
     "gun": "0.2020.1241",
     "react": "19.3.1",
     "react-dom": "19.3.1",

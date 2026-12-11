@@ -37,6 +37,7 @@ const AboutApp = lazyWithRetry(() => import("./AboutApp"));
 const NotepadApp = lazyWithRetry(() => import("./NotepadApp"));
 const ShutdownApp = lazyWithRetry(() => import("./ShutdownApp"));
 const InstallApp = lazyWithRetry(() => import("./InstallApp"));
+const ShoutboxApp = lazyWithRetry(() => import("./ShoutboxApp"));
 
 const OS_NATIVE_APPS: Partial<Record<AppId, ComponentType<{ window: WindowInstance }>>> = {
   explorer: ExplorerApp,
@@ -49,6 +50,7 @@ const OS_NATIVE_APPS: Partial<Record<AppId, ComponentType<{ window: WindowInstan
   notepad: NotepadApp,
   shutdown: ShutdownApp,
   install: InstallApp,
+  shoutbox: ShoutboxApp,
 };
 
 interface AppContentProps {

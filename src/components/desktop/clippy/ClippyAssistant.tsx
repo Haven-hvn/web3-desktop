@@ -251,6 +251,15 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
               <button
                 type="button"
                 className="w98-button clippy-mini-btn"
+                onClick={() => windowManager.openApp("shoutbox")}
+                title="Open Shoutbox room"
+                aria-label="Open Shoutbox room"
+              >
+                💬
+              </button>
+              <button
+                type="button"
+                className="w98-button clippy-mini-btn"
                 onClick={() => windowManager.openApp("settings")}
                 title="Configure XMTP Room / Agent / Gun Relay in Control Panel"
               >

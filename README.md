@@ -27,6 +27,10 @@ Every app on the desktop reads the **same public on-chain data** through one sha
 
 The list above is the headline set (6 native + 5 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 21 catalog entries in total.
 
+## Clippy Widget & Rooms
+
+The Clippy widget is the room quick-entry/status surface for the forthcoming native **Shoutbox** room app (S1; v1 = single configured room). The widget is already today's multi-user room client — messages posted there, including quick prompts, go to the shared room visible to everyone present; there is no private 1:1 channel. Agent messages are displayed with a generic label (Agent / Clippy Agent); this desktop makes no claim that the configured agent address corresponds to any particular external bot service. No moderation exists yet, and no public/moderated-room behaviour is claimed. Internal `clippy*` identifiers are unchanged — this naming clarification is display/documentation only.
+
 ## Shared Cache Bridge (`haven-os:v1`)
 
 Embedded `*.pinme.dev` iframe apps (`haven-tunes`, `haven-bay`, `fairhaven`, `redhaven`, `feetonfire`) communicate with the desktop over `window.postMessage` on channel `haven-os:v1`.

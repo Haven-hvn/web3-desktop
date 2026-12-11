@@ -47,20 +47,65 @@ const VARIANT_TO_CHAIN_ID: Record<string, number> = {
   EthSepolia: 11155111,
 };
 
+// Slice 2 hardening (D5): localhost bridge access is a dev-only, build-time
+// opt-in. It widens the origin predicate only; it never confers key/wallet
+// capability (see CAPABILITY_GATED_METHODS in dispatch). Default: off.
+const ALLOW_LOCALHOST_BRIDGE =
+  import.meta.env.DEV &&
+  (import.meta.env.VITE_HAVEN_ALLOW_LOCALHOST_BRIDGE as string | undefined) === "true";
+
+export function isStaticBridgeOrigin(origin: string): boolean {
+  return DEFAULT_ALLOWED_ORIGINS.has(origin);
+}
+
+export function isSameOriginBridgeOrigin(origin: string): boolean {
+  return (
+    !!origin &&
+    origin !== "null" &&
+    typeof window !== "undefined" &&
+    origin === window.location.origin
+  );
+}
+
 export function isAllowedBridgeOrigin(origin: string): boolean {
   if (!origin || origin === "null") return false;
-  if (typeof window !== "undefined" && origin === window.location.origin) return true;
-  if (DEFAULT_ALLOWED_ORIGINS.has(origin)) return true;
-  // Allow localhost / 127.0.0.1 cross-port development & testing
-  try {
-    const u = new URL(origin);
-    if (u.hostname === "localhost" || u.hostname === "127.0.0.1") return true;
-    if (u.protocol === "https:" && u.hostname.endsWith(".pinme.dev")) return true;
-  } catch {
-    return false;
+  if (isSameOriginBridgeOrigin(origin)) return true;
+  if (isStaticBridgeOrigin(origin)) return true;
+  if (ALLOW_LOCALHOST_BRIDGE) {
+    try {
+      const u = new URL(origin);
+      if (u.hostname === "localhost" || u.hostname === "127.0.0.1") return true;
+    } catch {
+      return false;
+    }
   }
   return false;
 }
+
+// Slice 2 hardening (D4): raw-key returns and wallet methods are available
+// only to static-allowlist origins that completed the hello handshake.
+// Same-origin and the localhost dev flag do not confer this capability.
+const CAPABILITY_GATED_METHODS = new Set<string>([
+  "haven_getGateKey",
+  "haven_unlockGate",
+  "eth_requestAccounts",
+  "eth_signTypedData_v4",
+  "personal_sign",
+  "wallet_switchEthereumChain",
+  "wallet_addEthereumChain",
+  "eth_sendTransaction",
+  "eth_sign",
+  "eth_call",
+  "eth_getBalance",
+  "eth_estimateGas",
+  "eth_gasPrice",
+  "eth_maxPriorityFeePerGas",
+  "eth_feeHistory",
+  "eth_getTransactionCount",
+  "eth_getTransactionReceipt",
+  "eth_blockNumber",
+  "net_version",
+]);
 
 export interface HostBridgeDeps {
   getWallet: () => {
@@ -218,9 +263,18 @@ export class HavenOsBridgeHost {
 
     if (msg.kind !== "request" || !msg.id || !msg.method) return;
 
-    const senderAppId = this.clients.get(target)?.appId;
+    const registered = this.clients.get(target);
+    if (!registered) {
+      this.reply(target, origin, msg.id, undefined, {
+        code: -32001,
+        message:
+          "Haven OS bridge: this app has not identified itself (hello) — send hello, wait for welcome, then retry.",
+      });
+      return;
+    }
+    const senderAppId = registered.appId;
     try {
-      const outcome = await this.dispatch(msg.method, msg.params, senderAppId);
+      const outcome = await this.dispatch(msg.method, msg.params, senderAppId, origin);
       this.reply(target, origin, msg.id, outcome.result, undefined, outcome.transfer);
     } catch (err) {
       const code = (err as { code?: number })?.code ?? -32000;
@@ -233,7 +287,14 @@ export class HavenOsBridgeHost {
     method: string,
     params: unknown,
     senderAppId?: string,
+    origin?: string,
   ): Promise<DispatchOutcome> {
+    if (
+      CAPABILITY_GATED_METHODS.has(method) &&
+      !(origin && isStaticBridgeOrigin(origin))
+    ) {
+      throw new Error("Haven OS bridge: this method is not available to this app.");
+    }
     const w = this.deps.getWallet();
 
     if (method === "haven_getConfig") {

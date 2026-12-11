@@ -13,6 +13,7 @@ import {
   type WindowLaunchParams,
   type WindowManager,
 } from "../hooks/useWindowManager";
+import { isAllowedBridgeOrigin, isSameOriginBridgeOrigin } from "../kernel/osBridgeHost";
 import { useHavenKernel } from "./HavenKernelContext";
 
 export type BootPhase = "boot-menu" | "splash" | "login" | "workspace" | "shutdown" | "bsod";
@@ -112,6 +113,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   // Listen to same-origin / iframe OS bridge messages
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
+      if (!isAllowedBridgeOrigin(ev.origin)) return;
       const data = ev.data as { type?: string; appId?: AppId; params?: WindowLaunchParams } | null;
       if (!data || typeof data !== "object") return;
       if (data.type === "HAVEN_OS_GET_CONTEXT" && ev.source && "postMessage" in ev.source) {
@@ -125,9 +127,16 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
               entityCount: entities.length,
             },
           },
-          "*",
+          ev.origin,
         );
       } else if (data.type === "HAVEN_OS_OPEN_APP" && data.appId && data.appId in APP_CATALOG) {
+        const targetApp = APP_CATALOG[data.appId];
+        const isSystemApp =
+          targetApp.category === "System" ||
+          data.appId === "wallet" ||
+          data.appId === "settings" ||
+          data.appId === "shutdown";
+        if (isSystemApp && !isSameOriginBridgeOrigin(ev.origin)) return;
         openWith(data.appId, data.params ?? {});
       }
     };

@@ -68,6 +68,48 @@ function buildIframeUrl(baseUrl: string, gateKey?: string, entityKey?: string): 
   }
 }
 
+interface IframePolicy {
+  sandboxExtra: string[];
+  allowTokens: string;
+}
+
+const IFRAME_POLICIES: Partial<Record<AppId, IframePolicy>> = {
+  "haven-media": {
+    sandboxExtra: ["allow-downloads"],
+    allowTokens: "autoplay; fullscreen; clipboard-write",
+  },
+  "haven-bay": {
+    sandboxExtra: ["allow-forms", "allow-downloads"],
+    allowTokens: "clipboard-write",
+  },
+  fairhaven: {
+    sandboxExtra: ["allow-forms"],
+    allowTokens: "clipboard-write",
+  },
+  redhaven: {
+    sandboxExtra: ["allow-forms"],
+    allowTokens: "clipboard-write",
+  },
+  feetonfire: {
+    sandboxExtra: [],
+    allowTokens: "autoplay; fullscreen; gamepad",
+  },
+};
+
+function buildIframeSandbox(appId: AppId, baseUrl: string): string {
+  const tokens = ["allow-scripts", "allow-popups", "allow-popups-to-tabs-only"];
+  let sameOriginMount = false;
+  try {
+    sameOriginMount =
+      new URL(baseUrl, window.location.href).origin === window.location.origin;
+  } catch {
+    sameOriginMount = true;
+  }
+  if (!sameOriginMount) tokens.push("allow-same-origin");
+  tokens.push(...(IFRAME_POLICIES[appId]?.sandboxExtra ?? []));
+  return tokens.join(" ");
+}
+
 export function AppContent({ window: win, app }: AppContentProps) {
   const { config } = useHavenKernel();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -125,12 +167,27 @@ export function AppContent({ window: win, app }: AppContentProps) {
             Open in new tab ↗
           </a>
         </div>
+        {/*
+          sandbox residual risk (Slice 2): allow-scripts and allow-same-origin are combined
+          deliberately for the listed cross-origin pinme.dev apps so the framed app keeps its
+          own-origin storage and the haven-os:v1 bridge can authenticate ev.origin. A framed
+          document served from the shell's own origin could remove this sandbox (scripts +
+          same-origin escape); mounts must not point at the shell origin, and allow-same-origin
+          is omitted when the mount origin equals the shell origin. Accepted residual risks:
+          the framed app can run script in its own origin, submit forms and open
+          popup-tabs only where its app entry grants them, trigger downloads where granted,
+          and use only its listed allow= delegations. It cannot top-navigate the shell, open
+          modals, or reach the parent DOM cross-origin. Per-app tokens are unverified against
+          framed-app code (external to this repo); widen only per app on framed-owner evidence.
+        */}
         <iframe
           ref={iframeRef}
           src={iframeSrc}
           title={app.name}
           className="app-iframe"
-          allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+          sandbox={buildIframeSandbox(app.id, baseUrl)}
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow={IFRAME_POLICIES[app.id]?.allowTokens || undefined}
         />
       </div>
     );

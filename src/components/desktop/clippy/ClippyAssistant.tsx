@@ -3,11 +3,8 @@ import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { shortAddress } from "../../../kernel/protocol";
 import { parseAgentActions } from "../../../services/clippy/clippyActions";
-import {
-  ClippyEngine,
-  type ClippyEngineState,
-} from "../../../services/clippy/clippyEngine";
 import { ClippySprite, type ClippyMood } from "./ClippySprite";
+import { useSharedClippyEngine } from "./useSharedClippyEngine";
 
 interface ClippyAssistantProps {
   visible: boolean;
@@ -28,24 +25,16 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   const [showPeers, setShowPeers] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
-  const engineRef = useRef<ClippyEngine | null>(null);
-  const [engineState, setEngineState] = useState<ClippyEngineState>(() => ({
-    status: "idle",
-    statusDetail: "Click Clippy to join XMTP",
-    error: null,
-    myAddress: null,
-    myInboxId: null,
-    agentAddress: config.clippyAgentAddress.toLowerCase(),
-    roomUrl: config.clippyRoomUrl,
-    groupId: null,
-    isLeader: false,
-    relayConnected: false,
-    onlineUsers: [],
-    messages: [],
-  }));
+  const {
+    state: engineState,
+    start: startShared,
+    sendMessage: sendShared,
+    retry: retryShared,
+  } = useSharedClippyEngine(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const prevMsgCountRef = useRef(0);
@@ -65,38 +54,12 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
     origY: 0,
   });
 
-  // Create/recreate engine when XMTP/room/agent config changes
-  useEffect(() => {
-    const engine = new ClippyEngine({
-      xmtpEnv: config.clippyXmtpEnv,
-      roomUrl: config.clippyRoomUrl,
-      agentAddress: config.clippyAgentAddress,
-      gunRelays: config.clippyGunRelays,
-    });
-    engineRef.current = engine;
-    const unsub = engine.subscribe((next) => {
-      setEngineState(next);
-    });
-    return () => {
-      unsub();
-      engine.destroy();
-      if (engineRef.current === engine) {
-        engineRef.current = null;
-      }
-    };
-  }, [
-    config.clippyXmtpEnv,
-    config.clippyRoomUrl,
-    config.clippyAgentAddress,
-    config.clippyGunRelays,
-  ]);
-
   // Lazy-start XMTP when the user opens the speech bubble
   useEffect(() => {
-    if (bubbleOpen && engineRef.current && engineState.status === "idle") {
-      void engineRef.current.start();
+    if (bubbleOpen && engineState.status === "idle") {
+      startShared();
     }
-  }, [bubbleOpen, engineState.status]);
+  }, [bubbleOpen, engineState.status, startShared]);
 
   // Track unread count when bubble is closed
   useEffect(() => {
@@ -169,38 +132,25 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   const handleSend = useCallback(
     async (textOverride?: string) => {
       const text = (textOverride ?? draft).trim();
-      if (!text || !engineRef.current || engineState.status !== "ready" || sending) return;
+      if (!text || engineState.status !== "ready" || sending) return;
       setSending(true);
-      if (!textOverride) setDraft("");
+      setSendError(null);
       try {
-        await engineRef.current.sendMessage(text);
+        await sendShared(text);
+        if (!textOverride) setDraft("");
       } catch (err) {
-        console.warn("[clippy] send failed:", err);
+        setSendError(err instanceof Error ? err.message : String(err));
+        if (textOverride) setDraft(textOverride);
       } finally {
         setSending(false);
       }
     },
-    [draft, engineState.status, sending],
+    [draft, engineState.status, sending, sendShared],
   );
 
   const handleRetry = useCallback(() => {
-    const old = engineRef.current;
-    old?.destroy();
-    const fresh = new ClippyEngine({
-      xmtpEnv: config.clippyXmtpEnv,
-      roomUrl: config.clippyRoomUrl,
-      agentAddress: config.clippyAgentAddress,
-      gunRelays: config.clippyGunRelays,
-    });
-    engineRef.current = fresh;
-    fresh.subscribe((next) => setEngineState(next));
-    void fresh.start();
-  }, [
-    config.clippyXmtpEnv,
-    config.clippyRoomUrl,
-    config.clippyAgentAddress,
-    config.clippyGunRelays,
-  ]);
+    void retryShared();
+  }, [retryShared]);
 
   const mood: ClippyMood = useMemo(() => {
     if (engineState.status === "idle") return "sleeping";
@@ -305,7 +255,13 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
               {engineState.onlineUsers.map((peer) => (
                 <div key={peer.inboxId} className="clippy-peer-row">
                   <span>
-                    {peer.isAgent ? "🤖 Agent" : peer.isSelf ? "👤 You" : "🌐 User"}
+                    {peer.isAgent
+                      ? peer.synthetic
+                        ? "Agent · bridge"
+                        : "🤖 Agent"
+                      : peer.isSelf
+                        ? "👤 You"
+                        : "🌐 User"}
                   </span>
                   <span>{shortAddress(peer.address)}</span>
                 </div>
@@ -407,6 +363,13 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             )}
             <div ref={messagesEndRef} />
           </div>
+
+          {sendError && (
+            <div className="clippy-error-box" role="alert">
+              <p className="mono">{sendError}</p>
+              <p>Your draft is preserved — fix it and resend manually.</p>
+            </div>
+          )}
 
           <form
             className="clippy-input-bar"

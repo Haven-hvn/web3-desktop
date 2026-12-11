@@ -43,6 +43,9 @@ export type ClippyConnectionStatus =
   | "ready"
   | "error";
 
+/** Post-trim length cap for the shared send path (D5). Over-cap sends fail. */
+export const CLIPPY_MESSAGE_MAX_LENGTH = 500;
+
 export interface ClippyPeer {
   inboxId: string;
   address: string;
@@ -50,6 +53,8 @@ export interface ClippyPeer {
   isOnline: boolean;
   isAgent?: boolean;
   isSelf?: boolean;
+  /** True only for the locally synthesised standing bridge agent row. */
+  synthetic?: boolean;
 }
 
 export interface ClippyMessage {
@@ -195,6 +200,7 @@ export class ClippyEngine {
           lastSeen: Date.now(),
           isOnline: true,
           isAgent: true,
+          synthetic: true,
         },
       ],
       messages: [],
@@ -471,6 +477,7 @@ export class ClippyEngine {
             lastSeen: Date.now(),
             isOnline: true,
             isAgent: true,
+            synthetic: true,
           },
           ...humans,
         ];
@@ -788,7 +795,15 @@ export class ClippyEngine {
 
   async sendMessage(text: string): Promise<void> {
     const trimmed = text.trim();
-    if (!trimmed || !this.activeGroup) return;
+    if (!trimmed) return;
+    if (trimmed.length > CLIPPY_MESSAGE_MAX_LENGTH) {
+      throw new Error(
+        `Message is ${trimmed.length} characters (max ${CLIPPY_MESSAGE_MAX_LENGTH}).`,
+      );
+    }
+    if (!this.activeGroup) {
+      throw new Error("Room is not connected yet.");
+    }
     await this.activeGroup.sendText(trimmed);
   }
 

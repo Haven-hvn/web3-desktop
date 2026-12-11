@@ -5,6 +5,7 @@ import { shortAddress } from "../../../kernel/protocol";
 import { parseAgentActions } from "../../../services/clippy/clippyActions";
 import { ClippySprite, type ClippyMood } from "./ClippySprite";
 import { useSharedClippyEngine } from "./useSharedClippyEngine";
+import { CLIPPY_MESSAGE_MAX_LENGTH } from "../../../services/clippy/clippyEngine";
 
 interface ClippyAssistantProps {
   visible: boolean;
@@ -164,6 +165,8 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   if (!visible) return null;
 
   const onlineCount = engineState.onlineUsers.filter((u) => u.isOnline).length;
+  const draftLength = draft.trim().length;
+  const overLimit = draftLength > CLIPPY_MESSAGE_MAX_LENGTH;
   const statusDot =
     engineState.status === "ready"
       ? "🟢"
@@ -269,7 +272,11 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
               {engineState.groupId && (
                 <div className="clippy-peers-meta">
                   Group: {engineState.groupId.slice(0, 14)}…{" "}
-                  {engineState.isLeader ? "(Leader)" : ""}
+                  {engineState.isLeader ? (
+                    <span title="Sets up the room group and adds newcomers — not a moderator.">
+                      · Room coordinator (technical)
+                    </span>
+                  ) : ""}
                 </div>
               )}
             </div>
@@ -390,10 +397,20 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
               disabled={engineState.status !== "ready" || sending}
               onChange={(e) => setDraft(e.target.value)}
             />
+            <span
+              className="mono"
+              style={{
+                fontSize: 10,
+                alignSelf: "center",
+                color: overLimit ? "#b91c1c" : undefined,
+              }}
+            >
+              {draftLength}/{CLIPPY_MESSAGE_MAX_LENGTH}
+            </span>
             <button
               type="submit"
               className="w98-button clippy-send-btn"
-              disabled={engineState.status !== "ready" || sending || !draft.trim()}
+              disabled={engineState.status !== "ready" || sending || !draft.trim() || overLimit}
             >
               {sending ? "…" : "Send"}
             </button>

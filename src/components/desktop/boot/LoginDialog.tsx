@@ -65,6 +65,7 @@ export function LoginDialog() {
           <div className="login-actions">
             <button
               type="button"
+              autoFocus
               className="w98-button w98-button-primary"
               disabled={connecting}
               onClick={handleConnect}

@@ -10,8 +10,8 @@ export const modal = getProjectId()
       projectId: getProjectId(),
       networks,
       metadata: {
-        name: "Haven OS Web3 Desktop",
-        description: "Web3 Desktop aggregating Haven media, gates, and VetKD unlocks.",
+        name: "Desktop 98",
+        description: "Your files, music, boards and games on one retro desktop. Connect to open locked folders you own.",
         url: typeof window !== "undefined" ? window.location.origin : "https://web3-desktop.pinme.dev/",
         icons: [`${typeof window !== "undefined" ? window.location.origin : "https://web3-desktop.pinme.dev"}/favicon.ico`],
       },

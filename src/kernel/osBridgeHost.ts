@@ -269,7 +269,7 @@ export class HavenOsBridgeHost {
       this.reply(target, origin, msg.id, undefined, {
         code: -32001,
         message:
-          "Haven OS bridge: this app has not identified itself (hello) — send hello, wait for welcome, then retry.",
+          "Desktop bridge: this app has not identified itself (hello) — send hello, wait for welcome, then retry.",
       });
       return;
     }
@@ -396,7 +396,7 @@ export class HavenOsBridgeHost {
       const report: TransferReport = {
         id: p.id,
         direction,
-        label: typeof p.label === "string" && p.label.trim() ? p.label.trim() : "Haven file",
+        label: typeof p.label === "string" && p.label.trim() ? p.label.trim() : "Shared file",
         ...(typeof p.from === "string" ? { from: p.from } : {}),
         ...(typeof p.to === "string" ? { to: p.to } : {}),
         ...(typeof p.loaded === "number" && Number.isFinite(p.loaded) ? { loaded: Math.max(0, p.loaded) } : {}),

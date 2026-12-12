@@ -120,7 +120,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 6, alignItems: "center" }}>
-                <label htmlFor="cfg-net-name">Network Label</label>
+                <label htmlFor="cfg-net-name">Network name</label>
                 <input
                   id="cfg-net-name"
                   className="w98-field"
@@ -159,7 +159,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   onChange={(e) => setDraft({ ...draft, havenAolCanisterId: e.target.value })}
                 />
 
-                <label htmlFor="cfg-icp">ICP Host</label>
+                <label htmlFor="cfg-icp">Helper server</label>
                 <input
                   id="cfg-icp"
                   className="w98-field mono"
@@ -167,7 +167,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   onChange={(e) => setDraft({ ...draft, icpHost: e.target.value })}
                 />
 
-                <label htmlFor="cfg-synapse">Synapse Base URL</label>
+                <label htmlFor="cfg-synapse">Storage service address</label>
                 <input
                   id="cfg-synapse"
                   className="w98-field mono"
@@ -175,7 +175,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   onChange={(e) => setDraft({ ...draft, synapseBaseUrl: e.target.value })}
                 />
 
-                <label htmlFor="cfg-fil-net">Filecoin Network</label>
+                <label htmlFor="cfg-fil-net">Storage network</label>
                 <select
                   id="cfg-fil-net"
                   className="w98-field"
@@ -187,11 +187,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                     })
                   }
                 >
-                  <option value={314159}>Filecoin Calibration Testnet (314159)</option>
-                  <option value={314}>Filecoin Mainnet (314)</option>
+                  <option value={314159}>Test storage</option>
+                  <option value={314}>Main storage</option>
                 </select>
 
-                <label htmlFor="cfg-fil-cdn">FilBeam CDN</label>
                 <label
                   style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}
                 >
@@ -201,10 +200,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                     checked={draft.synapseEnableCdn}
                     onChange={(e) => setDraft({ ...draft, synapseEnableCdn: e.target.checked })}
                   />
-                  Enable FilBeam CDN (<code>withCDN: true</code>) for Synapse retrieval
+                  Faster downloads
                 </label>
 
-                <label htmlFor="cfg-ipfs">File server address (IPFS)</label>
+                <label htmlFor="cfg-ipfs">File server address</label>
                 <input
                   id="cfg-ipfs"
                   className="w98-field mono"

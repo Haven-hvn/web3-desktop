@@ -77,7 +77,7 @@ export default function AboutApp() {
                 ? `online — block #${arkivProbe.blockNumber?.toLocaleString()}, ${arkivProbe.entityCount?.toLocaleString()} records`
                 : "couldn't connect"}
             </div>
-            <div>Unlock helper (canister): {config.havenAolCanisterId}</div>
+            <div>Unlock helper: {config.havenAolCanisterId}</div>
             <div>App windows in this desktop share one wallet session and one unlock cache.</div>
           </div>
         </details>

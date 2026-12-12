@@ -960,3 +960,7 @@
   gap: 6px;
   margin-top: 2px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-bar-fill, .transfer-paper, .w98-progress-indeterminate { animation: none !important; }
+}

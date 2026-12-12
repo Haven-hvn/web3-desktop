@@ -48,10 +48,18 @@ export function Workspace() {
         closeStartMenu();
         setCtxMenu(null);
       }
+      if (e.key === "Meta") {
+        setStartMenuOpen((v) => !v);
+      }
+      if (e.altKey && e.key.toLowerCase() === "f4") {
+        e.preventDefault();
+        const id = windowManager.activeWindowId;
+        if (id) windowManager.closeWindow(id);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeStartMenu]);
+  }, [closeStartMenu, windowManager]);
 
   const onDesktopPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (

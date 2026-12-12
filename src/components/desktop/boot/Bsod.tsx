@@ -13,10 +13,10 @@ export function Bsod() {
   return (
     <div className="bsod" onClick={() => setPhase("workspace")}>
       <div className="bsod-header">Desktop 98</div>
-      <p>A fatal exception has occurred in the retro corner.</p>
+      <p>Something went wrong in the retro corner.</p>
       <p>
-        This old DOS mode has no databases at all — everything on this desktop lives in shared
-        files, so there&apos;s nothing here to boot.
+        This old DOS screen can&apos;t reach your files — everything on this desktop lives in
+        shared files, so there&apos;s nothing to boot here.
       </p>
       <p style={{ marginTop: 20 }}>
         * Press any key or click anywhere to return to your desktop.

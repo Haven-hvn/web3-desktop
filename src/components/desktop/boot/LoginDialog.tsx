@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { shortAddress } from "../../../kernel/protocol";
+import { plainErrorMessage } from "../../../lib/plainError";
 
 export function LoginDialog() {
   const { setPhase } = useDesktop();
@@ -17,7 +18,7 @@ export function LoginDialog() {
       await connectWallet();
       setPhase("workspace");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(plainErrorMessage(err));
     } finally {
       setConnecting(false);
     }
@@ -29,7 +30,7 @@ export function LoginDialog() {
       setWatchAddress(watchInput);
       setPhase("workspace");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError("That doesn't look like a wallet address.");
     }
   };
 

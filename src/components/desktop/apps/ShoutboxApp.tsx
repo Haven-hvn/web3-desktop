@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { shortAddress } from "../../../kernel/protocol";
+import { plainErrorMessage } from "../../../lib/plainError";
 import {
   CLIPPY_MESSAGE_MAX_LENGTH,
   type ClippyMessage,
@@ -233,7 +234,7 @@ export default function ShoutboxApp() {
                 await sendMessage(text);
                 setDraft("");
               } catch (err) {
-                setSendError(err instanceof Error ? err.message : String(err));
+                setSendError(plainErrorMessage(err));
               } finally {
                 setSending(false);
               }

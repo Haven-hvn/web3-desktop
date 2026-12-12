@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDesktop } from "../../../context/DesktopContext";
 import { shortAddress } from "../../../kernel/protocol";
+import { plainErrorMessage } from "../../../lib/plainError";
 import { parseAgentActions } from "../../../services/clippy/clippyActions";
 import { ClippySprite, type ClippyMood } from "./ClippySprite";
 import { useSharedClippyEngine } from "./useSharedClippyEngine";
@@ -138,7 +139,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
         await sendShared(text);
         if (!textOverride) setDraft("");
       } catch (err) {
-        setSendError(err instanceof Error ? err.message : String(err));
+        setSendError(plainErrorMessage(err));
         if (textOverride) setDraft(textOverride);
       } finally {
         setSending(false);

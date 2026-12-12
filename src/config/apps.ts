@@ -241,7 +241,7 @@ export const APP_CATALOG: Record<AppId, AppDefinition> = {
     glyph: "📈",
     category: "Money",
     render: { kind: "iframe", url: "https://haven-trade.pinme.dev/" },
-    description: "A trading desk in old-school style: turn a mint file into a coin, or buy and sell one. Always review the summary before you sign.",
+    description: "A trading desk in old-school style: create a coin from a saved file, or buy and sell one. Always review the summary before you sign.",
     handles: ["haven.* mint files", "bankr launches", "Uniswap v4 pools"],
     status: "built",
     width: 900,

@@ -127,7 +127,7 @@ export default function AtlasApp() {
               {daysLeft} day(s)
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              current month #{epoch} · {unlockedKeys.length} folder(s) unlocked
+              {unlockedKeys.length} folder(s) unlocked on this device
             </div>
           </div>
 

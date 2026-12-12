@@ -125,7 +125,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   onChange={(e) => setDraft({ ...draft, arkivNetworkName: e.target.value })}
                 />
 
-                <label htmlFor="cfg-arkiv-rpc">Arkiv RPC URL</label>
+                <label htmlFor="cfg-arkiv-rpc">Shelf address (RPC URL)</label>
                 <input
                   id="cfg-arkiv-rpc"
                   className="w98-field mono"
@@ -133,7 +133,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   onChange={(e) => setDraft({ ...draft, arkivRpcUrl: e.target.value })}
                 />
 
-                <label htmlFor="cfg-arkiv-key">Arkiv API Key (opt.)</label>
+                <label htmlFor="cfg-arkiv-key">Shelf access key (optional)</label>
                 <input
                   id="cfg-arkiv-key"
                   className="w98-field mono"

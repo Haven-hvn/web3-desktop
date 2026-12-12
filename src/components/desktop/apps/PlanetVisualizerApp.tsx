@@ -88,10 +88,9 @@ export default function PlanetVisualizerApp() {
           }}
         >
           <div style={{ fontSize: 12, marginBottom: 10, opacity: 0.9 }}>
-            <strong>The one idea:</strong> every app here opens the <strong>same shared files</strong>.
-            Pick a file below and open it in music, on a board, or in a game — no copies, no
-            account. Files in locked folders open once you connect a wallet that has access, and
-            stay unlocked here.{" "}
+            <strong>Same files everywhere:</strong> every app opens the <strong>same shared files</strong>.
+            Pick one below and open it anywhere — no account needed. Locked folders need a wallet
+            with the right token; unlock once and they stay open here.{" "}
             <span style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
               <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("haven-media")}>🎵 Play something</button>
               <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("fairhaven")}>🍀 Read the board</button>
@@ -138,7 +137,7 @@ export default function PlanetVisualizerApp() {
                 <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
                   Some folders need a token to open.
                   <br />
-                  {gates.length} locked folder(s) found
+                  {gates.length} locked folder{gates.length === 1 ? "" : "s"} found
                 </div>
               </div>
               <div
@@ -150,7 +149,7 @@ export default function PlanetVisualizerApp() {
               >
                 <div style={{ fontWeight: "bold", color: "#fcd34d" }}>🔑 Your unlocks</div>
                 <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
-                  {unlockedKeys.length} folder(s) unlocked on this device.
+                  {unlockedKeys.length} folder{unlockedKeys.length === 1 ? "" : "s"} unlocked on this device.
                   <br />
                   Unlock once — every window here can open them.
                 </div>
@@ -209,7 +208,7 @@ export default function PlanetVisualizerApp() {
                 )}
                 {sampleEntities.map((e) => {
                   const selected = activeEntity?.key === e.key;
-                  const chainName = e.gate ? CHAINS[e.gate.chainId]?.shortName ?? e.gate.chainId : "PUB";
+                  const chainName = e.gate ? CHAINS[e.gate.chainId]?.shortName ?? e.gate.chainId : "OPEN";
                   return (
                     <button
                       key={e.key}
@@ -304,7 +303,7 @@ export default function PlanetVisualizerApp() {
         {activeEntity && (
           <fieldset className="w98-groupbox">
             <legend>
-              Same file, {activeApps.length} app(s) that can open it
+              Same file, {activeApps.length} app{activeApps.length === 1 ? "" : "s"} that can open it
             </legend>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               {activeEntity.gate ? (

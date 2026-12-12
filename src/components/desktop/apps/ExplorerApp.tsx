@@ -391,7 +391,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                   </strong>
                   <div style={{ fontSize: 11, opacity: 0.85, marginTop: 2 }}>
                     {selectedGateEntry.gate
-                      ? `Needs at least ${selectedGateEntry.gate.threshold} ${activeGateMeta?.symbol ?? "of its token"} — on ${CHAINS[selectedGateEntry.gate.chainId]?.name ?? selectedGateEntry.gate.chainId}`
+                      ? `Needs at least ${selectedGateEntry.gate.threshold} ${activeGateMeta?.symbol ?? "tokens"} — on ${CHAINS[selectedGateEntry.gate.chainId]?.name ?? selectedGateEntry.gate.chainId}`
                       : "Open to everyone — no token needed"}
                   </div>
                 </div>

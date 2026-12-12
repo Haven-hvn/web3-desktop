@@ -277,7 +277,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             </div>
           )}
 
-          <div className="clippy-messages">
+          <div className="clippy-messages" role="log" aria-label="Chat room messages">
             {engineState.status === "error" ? (
               <div className="clippy-error-box">
                 <p>

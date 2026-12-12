@@ -202,7 +202,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   Enable FilBeam CDN (<code>withCDN: true</code>) for Synapse retrieval
                 </label>
 
-                <label htmlFor="cfg-ipfs">IPFS Gateway</label>
+                <label htmlFor="cfg-ipfs">File server address (IPFS)</label>
                 <input
                   id="cfg-ipfs"
                   className="w98-field mono"

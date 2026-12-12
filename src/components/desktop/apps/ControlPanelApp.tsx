@@ -45,10 +45,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
     const res = await probeArkiv(draft);
     if (res.online) {
       setProbeMsg(
-        `🟢 Connected! Block #${res.blockNumber?.toLocaleString()} · ${res.entityCount?.toLocaleString()} entities (${res.rttMs}ms)`,
+        `🟢 Connected! Latest block #${res.blockNumber?.toLocaleString()} · ${res.entityCount?.toLocaleString()} files listed (${res.rttMs}ms)`,
       );
     } else {
-      setProbeMsg(`🔴 Failed: ${res.error}`);
+      setProbeMsg(`🔴 Couldn't connect: ${res.error}`);
     }
   };
 
@@ -114,7 +114,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   className="w98-button w98-button-sm w98-button-primary"
                   onClick={() => void handleTestRpc()}
                 >
-                  ⚡ Test RPC
+                  ⚡ Test shelf connection
                 </button>
               </div>
 
@@ -127,7 +127,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   onChange={(e) => setDraft({ ...draft, arkivNetworkName: e.target.value })}
                 />
 
-                <label htmlFor="cfg-arkiv-rpc">Shelf address (RPC URL)</label>
+                <label htmlFor="cfg-arkiv-rpc">Shelf address</label>
                 <input
                   id="cfg-arkiv-rpc"
                   className="w98-field mono"
@@ -139,7 +139,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                 <input
                   id="cfg-arkiv-key"
                   className="w98-field mono"
-                  placeholder="Optional X-API-KEY for higher rate limits"
+                  placeholder="Optional — raises the shelf's rate limit"
                   value={draft.arkivApiKey}
                   onChange={(e) => setDraft({ ...draft, arkivApiKey: e.target.value })}
                 />
@@ -192,7 +192,6 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
 
                 <label htmlFor="cfg-fil-cdn">FilBeam CDN</label>
                 <label
-                  htmlFor="cfg-fil-cdn"
                   style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}
                 >
                   <input

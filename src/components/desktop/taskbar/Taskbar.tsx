@@ -96,7 +96,7 @@ export function Taskbar({
           type="button"
           className="tray-button"
           title={`Files online: ${arkivProbe?.online ? "connected" : "connecting…"} — open Status`}
-          aria-label="Network status"
+          aria-label="Status"
           onClick={() => onOpenApp("atlas")}
         >
           <span>{arkivProbe?.online ? "🟢" : "🟡"}</span>

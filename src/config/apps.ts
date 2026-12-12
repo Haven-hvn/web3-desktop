@@ -239,7 +239,7 @@ export const APP_CATALOG: Record<AppId, AppDefinition> = {
     name: "HavenTrade 99",
     glyph: "📈",
     category: "Haven Core",
-    render: { kind: "native" },
+    render: { kind: "iframe", url: "https://haven-trade.pinme.dev/" },
     description: "E*Trade-1999 terminal: FEE-decrypt a gated mint file, launch the coin on Bankr v4 (Base), and trade it on Uniswap v4 — ticker board, mint desk, order ticket, portfolio.",
     handles: ["haven.* mint files", "bankr launches", "Uniswap v4 pools"],
     status: "built",

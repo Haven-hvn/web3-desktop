@@ -38,7 +38,6 @@ const NotepadApp = lazyWithRetry(() => import("./NotepadApp"));
 const ShutdownApp = lazyWithRetry(() => import("./ShutdownApp"));
 const InstallApp = lazyWithRetry(() => import("./InstallApp"));
 const ShoutboxApp = lazyWithRetry(() => import("./ShoutboxApp"));
-const HavenTradeApp = lazyWithRetry(() => import("./HavenTradeApp"));
 
 const OS_NATIVE_APPS: Partial<Record<AppId, ComponentType<{ window: WindowInstance }>>> = {
   explorer: ExplorerApp,
@@ -52,7 +51,6 @@ const OS_NATIVE_APPS: Partial<Record<AppId, ComponentType<{ window: WindowInstan
   shutdown: ShutdownApp,
   install: InstallApp,
   shoutbox: ShoutboxApp,
-  "haven-trade": HavenTradeApp,
 };
 
 interface AppContentProps {
@@ -60,12 +58,20 @@ interface AppContentProps {
   app: AppDefinition;
 }
 
-function buildIframeUrl(baseUrl: string, gateKey?: string, entityKey?: string): string {
-  if (!gateKey && !entityKey) return baseUrl;
+function buildIframeUrl(
+  baseUrl: string,
+  gateKey?: string,
+  entityKey?: string,
+  tab?: string,
+  token?: string,
+): string {
+  if (!gateKey && !entityKey && !tab && !token) return baseUrl;
   try {
     const resolved = new URL(baseUrl, window.location.href);
     if (gateKey) resolved.searchParams.set("gateKey", gateKey);
     if (entityKey) resolved.searchParams.set("entityKey", entityKey);
+    if (tab) resolved.searchParams.set("tab", tab);
+    if (token) resolved.searchParams.set("token", token);
     return resolved.toString();
   } catch {
     return baseUrl;
@@ -98,6 +104,10 @@ const IFRAME_POLICIES: Partial<Record<AppId, IframePolicy>> = {
     sandboxExtra: [],
     allowTokens: "autoplay; fullscreen; gamepad",
   },
+  "haven-trade": {
+    sandboxExtra: ["allow-forms", "allow-downloads"],
+    allowTokens: "clipboard-write",
+  },
 };
 
 function buildIframeSandbox(appId: AppId, baseUrl: string): string {
@@ -129,19 +139,21 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const initialSrcRef = useRef<string | null>(null);
   const iframeSrc = useMemo(() => {
     if (!isIframe) return "";
-    const next = buildIframeUrl(baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey);
+    const next = buildIframeUrl(baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token);
     if (initialSrcRef.current === null || !initialSrcRef.current.startsWith(baseUrl)) {
       initialSrcRef.current = next;
     }
     return initialSrcRef.current;
-  }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey]);
+  }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token]);
 
   // Forward deep-link changes (e.g. "Open in Fairhaven" from Gate Explorer) to an already-open iframe.
   useEffect(() => {
     if (!isIframe) return;
     const gateKey = win.launchParams?.gateKey;
     const entityKey = win.launchParams?.entityKey;
-    if (!gateKey && !entityKey) return;
+    const tab = win.launchParams?.tab;
+    const token = win.launchParams?.token;
+    if (!gateKey && !entityKey && !tab && !token) return;
     const targetWin = iframeRef.current?.contentWindow;
     if (!targetWin) return;
     try {
@@ -151,14 +163,14 @@ export function AppContent({ window: win, app }: AppContentProps) {
           channel: HAVEN_OS_BRIDGE_CHANNEL,
           kind: "event",
           event: "openEntity",
-          data: { gateKey, entityKey },
+          data: { gateKey, entityKey, tab, token },
         },
         targetOrigin,
       );
     } catch {
       // Ignore invalid mount URL
     }
-  }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey]);
+  }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token]);
 
   if (isIframe) {
     return (

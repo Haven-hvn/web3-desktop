@@ -31,6 +31,7 @@ export interface HavenOsConfig {
     fairhaven: AppMountConfig;
     redhaven: AppMountConfig;
     feetonfire: AppMountConfig;
+    "haven-trade": AppMountConfig;
   };
 }
 
@@ -101,6 +102,7 @@ export const DEFAULT_CONFIG: HavenOsConfig = {
     fairhaven: { url: "https://fairhaven.pinme.dev/" },
     redhaven: { url: "https://redhaven.pinme.dev/" },
     feetonfire: { url: "https://feetonfire.pinme.dev/" },
+    "haven-trade": { url: "https://haven-trade.pinme.dev/" },
   },
 };
 
@@ -125,6 +127,7 @@ export function loadConfig(): HavenOsConfig {
       fairhaven: { url: parsed.appMounts?.fairhaven?.url || DEFAULT_CONFIG.appMounts.fairhaven.url },
       redhaven: { url: parsed.appMounts?.redhaven?.url || DEFAULT_CONFIG.appMounts.redhaven.url },
       feetonfire: { url: parsed.appMounts?.feetonfire?.url || DEFAULT_CONFIG.appMounts.feetonfire.url },
+      "haven-trade": { url: parsed.appMounts?.["haven-trade"]?.url || DEFAULT_CONFIG.appMounts["haven-trade"].url },
     };
     // Migrate stale local /apps/... mount URLs to canonical PinMe URLs on remote origins
     const isLocalOrigin =

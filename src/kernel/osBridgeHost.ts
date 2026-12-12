@@ -37,6 +37,7 @@ const DEFAULT_ALLOWED_ORIGINS = new Set<string>([
   "https://fairhaven.pinme.dev",
   "https://redhaven.pinme.dev",
   "https://feetonfire.pinme.dev",
+  "https://haven-trade.pinme.dev",
 ]);
 
 const VARIANT_TO_CHAIN_ID: Record<string, number> = {

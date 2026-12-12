@@ -35,15 +35,29 @@ export default function AtlasApp() {
       setArkiv(arkivRes);
       setChains(chainRes);
       setAol(aolRes);
-      // Bankr launch factory (Base) — powers HavenTrade 99. Lazy import keeps
-      // the launch SDK out of Atlas's own chunk until probed.
+      // Bankr launch factory (Base) — powers HavenTrade 99 iframe app.
+      // Minimal read-only probe (paused()/gated()); no launch SDK in desktop.
       try {
-        const { createReadLaunchClient, loadBaseRpc } = await import("../../../services/trade99/clients");
-        const st = await createReadLaunchClient(loadBaseRpc()).status();
+        const { createPublicClient, http } = await import("viem");
+        const { base } = await import("viem/chains");
+        const rpc =
+          (localStorage.getItem("haven-trade99:rpc") || "").trim() ||
+          (import.meta.env.VITE_BASE_RPC_URL as string | undefined) ||
+          "https://mainnet.base.org";
+        const pub = createPublicClient({ chain: base, transport: http(rpc) });
+        const factory = "0x8cdE4Edb9A51909eef93F102f5Ce1b950769792E" as `0x${string}`;
+        const abi = [
+          { type: "function", name: "paused", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
+          { type: "function", name: "gated", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
+        ] as const;
+        const [paused, gated] = await Promise.all([
+          pub.readContract({ address: factory, abi, functionName: "paused" }),
+          pub.readContract({ address: factory, abi, functionName: "gated" }),
+        ]);
         setBankr(
-          st.paused
+          paused
             ? { state: "paused", detail: "factory paused — launches refuse" }
-            : st.gated
+            : gated
               ? { state: "gated", detail: "only Bankr pad 0 may launch" }
               : { state: "open", detail: "open pads accepting launches" },
         );

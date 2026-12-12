@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_CATALOG } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
+import { plainErrorMessage } from "../../../lib/plainError";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
 import {
   CHAINS,
@@ -171,7 +172,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
         "Unlocked! Files in this folder now open everywhere on this desktop.",
       );
     } catch (err) {
-      setActionMsg(err instanceof Error ? err.message : String(err));
+      setActionMsg(plainErrorMessage(err));
     }
   };
 

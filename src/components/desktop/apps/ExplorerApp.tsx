@@ -254,6 +254,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           className="w98-field"
           style={{ width: 165 }}
           placeholder="Search title or owner…  ( / )"
+          aria-label="Filter files"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

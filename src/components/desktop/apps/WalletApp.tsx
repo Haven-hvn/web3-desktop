@@ -88,6 +88,7 @@ export default function WalletApp() {
                   className="w98-field mono"
                   style={{ flex: 1 }}
                   placeholder="Paste an address to peek at its folders (view only)"
+                  aria-label="Address to peek at"
                   value={watchInput}
                   onChange={(e) => setWatchInput(e.target.value)}
                 />

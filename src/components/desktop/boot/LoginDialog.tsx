@@ -93,6 +93,7 @@ export function LoginDialog() {
                 className="w98-field mono"
                 style={{ flex: 1 }}
                 placeholder="Paste an address (0x…) to see what it can open — view only"
+                aria-label="Address to peek at"
                 value={watchInput}
                 onChange={(e) => setWatchInput(e.target.value)}
                 onKeyDown={(e) => {

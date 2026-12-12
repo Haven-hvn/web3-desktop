@@ -195,6 +195,8 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                 type="button"
                 className="w98-button clippy-mini-btn"
                 onClick={() => setShowPeers((v) => !v)}
+                aria-label="See who's in the room"
+                aria-expanded={showPeers}
                 title="See who's in the room"
               >
                 👥 {onlineCount}
@@ -212,6 +214,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                 type="button"
                 className="w98-button clippy-mini-btn"
                 onClick={() => windowManager.openApp("settings")}
+                aria-label="Chat settings"
                 title="Chat settings"
               >
                 ⚙️

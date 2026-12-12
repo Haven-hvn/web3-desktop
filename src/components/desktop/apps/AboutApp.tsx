@@ -78,7 +78,7 @@ export default function AboutApp() {
                 : "couldn't connect"}
             </div>
             <div>Unlock helper: {config.havenAolCanisterId}</div>
-            <div>App windows in this desktop share one wallet session and one unlock cache.</div>
+            <div>App windows here share one wallet sign-in and the same unlocked folders.</div>
           </div>
         </details>
       </div>

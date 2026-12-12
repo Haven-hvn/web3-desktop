@@ -12,16 +12,16 @@ export function Bsod() {
 
   return (
     <div className="bsod" onClick={() => setPhase("workspace")}>
-      <div className="bsod-header">Haven OS 98</div>
-      <p>A fatal exception 0x44…0044 has occurred at ARKIV_PRECOMPILE:ENTITY_REGISTRY.</p>
+      <div className="bsod-header">Desktop 98</div>
+      <p>A fatal exception has occurred in the retro corner.</p>
       <p>
-        The current Arkiv-DOS mode has zero private databases (Datastores: 0) and refused to boot
-        a Web2 backend.
+        This old DOS mode has no databases at all — everything on this desktop lives in shared
+        files, so there&apos;s nothing here to boot.
       </p>
       <p style={{ marginTop: 20 }}>
-        * Press any key or click anywhere to return to Haven OS 98 Desktop.
+        * Press any key or click anywhere to return to your desktop.
       </p>
-      <p>* All Filecoin CIDs and EVM token gates remain unaffected.</p>
+      <p>* Your files are unaffected.</p>
     </div>
   );
 }

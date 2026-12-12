@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
-import { CHAINS, currentEpochNow, shortAddress } from "../../../kernel/protocol";
+import { CHAINS, shortAddress } from "../../../kernel/protocol";
 
 export default function WalletApp() {
   const {
@@ -33,23 +33,23 @@ export default function WalletApp() {
   };
 
   const handleCheckAllGates = async () => {
-    setMsg("Checking EVM L1/L2 token balances across discovered Haven gates…");
+    setMsg("Checking your tokens for every folder…");
     await recheckGateMemberships();
-    setMsg("Gate balance check complete.");
+    setMsg("Done checking.");
   };
 
   return (
     <div className="app-shell">
       <div className="app-header-bar">
-        <strong>🔑 OS Wallet &amp; Haven-AOL VetKD Keyring</strong>
-        <span className="badge mono" style={{ marginLeft: "auto" }}>
-          Epoch #{currentEpochNow()}
+        <strong>🔑 Wallet</strong>
+        <span className="badge" style={{ marginLeft: "auto" }}>
+          {unlockedKeys.length} folder(s) unlocked
         </span>
       </div>
 
       <div className="app-main" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <fieldset className="w98-groupbox">
-          <legend>Active EVM Identity</legend>
+          <legend>Your wallet</legend>
           {wallet.address ? (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
               <div>
@@ -57,8 +57,8 @@ export default function WalletApp() {
                   {wallet.address}
                 </div>
                 <div style={{ fontSize: 11, opacity: 0.8 }}>
-                  Provider: {wallet.walletName}{" "}
-                  {wallet.watchOnly ? "(Read-only balance checks; connect injected wallet to unlock VetKD)" : `• Chain #${wallet.chainId}`}
+                  Via: {wallet.walletName}{" "}
+                  {wallet.watchOnly ? "(View only — connect a wallet to unlock folders)" : `• on ${wallet.chainId ? CHAINS[wallet.chainId]?.name ?? "your network" : "your network"}`}
                 </div>
               </div>
               <button type="button" className="w98-button" onClick={disconnectWallet}>
@@ -78,7 +78,7 @@ export default function WalletApp() {
                   Connect Wallet (QR)
                 </button>
                 <span style={{ fontSize: 11, opacity: 0.8 }}>
-                  WalletConnect via Reown — injected wallets work through Reown too.
+                  No wallet app handy? Use the QR button, or paste an address below just to peek.
                 </span>
               </div>
 
@@ -87,7 +87,7 @@ export default function WalletApp() {
                   type="text"
                   className="w98-field mono"
                   style={{ flex: 1 }}
-                  placeholder="0x… watch-only address to check L2 token gates"
+                  placeholder="Paste an address to peek at its folders (view only)"
                   value={watchInput}
                   onChange={(e) => setWatchInput(e.target.value)}
                 />
@@ -104,7 +104,7 @@ export default function WalletApp() {
                     }
                   }}
                 >
-                  Set Watch Address
+                  View folders
                 </button>
               </div>
             </div>
@@ -113,14 +113,14 @@ export default function WalletApp() {
         </fieldset>
 
         <fieldset className="w98-groupbox">
-          <legend>Discovered EVM Token Gates ({gates.filter((g) => g.gate).length})</legend>
+          <legend>Locked folders ({gates.filter((g) => g.gate).length})</legend>
           <div style={{ marginBottom: 8, display: "flex", gap: 6 }}>
             <button
               type="button"
               className="w98-button w98-button-sm"
               onClick={() => void handleCheckAllGates()}
             >
-              🔍 Check My Gate Balances
+              🔍 Check my folders
             </button>
             <button
               type="button"
@@ -128,18 +128,18 @@ export default function WalletApp() {
               disabled={unlockedKeys.length === 0}
               onClick={forgetAllKeys}
             >
-              🧹 Forget {unlockedKeys.length} Epoch Key(s)
+              🧹 Forget unlocked folders ({unlockedKeys.length})
             </button>
           </div>
 
           <table className="data-table">
             <thead>
               <tr>
-                <th>Gate / Board</th>
-                <th>Chain</th>
-                <th>Threshold</th>
-                <th>Standing</th>
-                <th>VetKD Key</th>
+                <th>Folder</th>
+                <th>Network</th>
+                <th>Needs</th>
+                <th>You</th>
+                <th>Unlocked?</th>
               </tr>
             </thead>
             <tbody>
@@ -161,31 +161,31 @@ export default function WalletApp() {
                       <td className="mono">≥ {gate.threshold}</td>
                       <td>
                         {meta?.isHolder === true ? (
-                          <span className="badge badge-ok">✓ Holder</span>
+                          <span className="badge badge-ok">✓ Member</span>
                         ) : meta?.isHolder === false ? (
-                          <span className="badge badge-err">✗ Not Holder</span>
+                          <span className="badge badge-err">✗ Not a member</span>
                         ) : (
-                          <span className="badge">Unchecked</span>
+                          <span className="badge">Not checked</span>
                         )}
                       </td>
                       <td>
                         {unlocked ? (
-                          <span className="badge badge-ok">🔓 Active</span>
+                          <span className="badge badge-ok">🔓 Yes</span>
                         ) : (
                           <button
                             type="button"
                             className="w98-button w98-button-sm"
                             onClick={async () => {
                               try {
-                                setMsg(`Unlocking ${g.slug} via Haven-AOL…`);
+                                setMsg(`Unlocking ${g.slug} — sign once in your wallet…`);
                                 await unlockGate(gate, gate.epoch);
-                                setMsg(`Unlocked ${g.slug} across all desktop apps!`);
+                                setMsg(`Unlocked ${g.slug}! It now opens in every app here.`);
                               } catch (err) {
                                 setMsg(err instanceof Error ? err.message : String(err));
                               }
                             }}
                           >
-                            Unlock
+                            🔑 Unlock once
                           </button>
                         )}
                       </td>
@@ -198,8 +198,8 @@ export default function WalletApp() {
       </div>
 
       <div className="app-statusbar">
-        <span>Sign once per gate per 30-day epoch — shared across every open window</span>
-        <span className="mono">{unlockedKeys.length} active key(s)</span>
+        <span>Unlock once per folder — stays unlocked in every window here for about a month</span>
+        <span className="mono">{unlockedKeys.length} unlocked</span>
       </div>
     </div>
   );

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { shortAddress } from "../../../kernel/protocol";
 import {
   CLIPPY_MESSAGE_MAX_LENGTH,
@@ -32,7 +31,6 @@ function dayLabel(timestamp: number): string {
 }
 
 export default function ShoutboxApp() {
-  const { config } = useHavenKernel();
   const { state, sendMessage, retry } = useSharedClippyEngine(true);
 
   const [draft, setDraft] = useState("");
@@ -103,18 +101,18 @@ export default function ShoutboxApp() {
   return (
     <div className="app-shell">
       <div className="app-header-bar">
-        <strong title={state.roomUrl}>💬 Shoutbox {roomSlug}</strong>
+        <strong title={state.roomUrl}>💬 Chat {roomSlug}</strong>
         <span className="mono" style={{ fontSize: 11 }}>
           {ready
-            ? `XMTP (${config.clippyXmtpEnv}) · ${state.relayConnected ? "Multi-User Relay" : "Direct + Agent"}`
+            ? (state.relayConnected ? "Connected — shared room" : "Connected — room")
             : state.statusDetail}
         </span>
         <span
           className="mono"
           style={{ fontSize: 11, marginLeft: "auto" }}
-          title={`Standing Agent: ${state.agentAddress}`}
+          title={state.agentAddress}
         >
-          Agent: {shortAddress(state.agentAddress)}
+          🤖 helper: {shortAddress(state.agentAddress)}
         </span>
       </div>
 
@@ -125,7 +123,7 @@ export default function ShoutboxApp() {
             onScroll={handleScroll}
             role="log"
             aria-live="polite"
-            aria-label="Shoutbox messages"
+            aria-label="Chat messages"
             style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 8, display: "flex", flexDirection: "column", gap: 7 }}
           >
             {hasOlder && (
@@ -141,7 +139,7 @@ export default function ShoutboxApp() {
             {state.status === "error" ? (
               <div className="clippy-error-box">
                 <p>
-                  <strong>Hmm, I couldn't connect to XMTP.</strong>
+                  <strong>Hmm, I couldn't connect to the chat room.</strong>
                 </p>
                 <p className="mono">{state.error}</p>
                 <button
@@ -242,7 +240,7 @@ export default function ShoutboxApp() {
               value={draft}
               disabled={!ready || sending}
               onChange={(e) => setDraft(e.target.value)}
-              aria-label="Shoutbox composer"
+              aria-label="Chat message"
             />
             <span
               className="mono"
@@ -267,8 +265,8 @@ export default function ShoutboxApp() {
         <aside className="app-sidebar" aria-label="Room presence">
           <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
             <strong style={{ fontSize: 12 }}>People · {onlineCount} online</strong>
-            <div className="mono" style={{ fontSize: 10, wordBreak: "break-all" }}>
-              Room: {state.roomUrl}
+            <div style={{ fontSize: 11 }} title={state.roomUrl}>
+              Room {roomSlug} — anyone on this desktop can read what&apos;s posted here.
             </div>
             {state.onlineUsers.map((peer) => (
               <button
@@ -288,7 +286,7 @@ export default function ShoutboxApp() {
               Click a peer to insert a mention into the composer draft.
             </div>
             <div className="mono" style={{ fontSize: 10, opacity: 0.75, borderTop: "1px dashed #d7ce8b", paddingTop: 6 }}>
-              No moderation exists yet.
+              No moderation yet — please be kind. 🔑
             </div>
           </div>
         </aside>

@@ -27,7 +27,7 @@ export default function ShutdownApp({ window: win }: { window: WindowInstance })
         padding: 16,
       }}
     >
-      <div style={{ fontWeight: "bold" }}>What do you want Haven OS 98 to do?</div>
+      <div style={{ fontWeight: "bold" }}>What do you want to do?</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <label style={{ display: "flex", gap: 6, cursor: "pointer" }}>
           <input
@@ -36,7 +36,7 @@ export default function ShutdownApp({ window: win }: { window: WindowInstance })
             checked={choice === "shutdown"}
             onChange={() => setChoice("shutdown")}
           />
-          Shut down Haven OS 98
+          Shut down
         </label>
         <label style={{ display: "flex", gap: 6, cursor: "pointer" }}>
           <input
@@ -54,7 +54,7 @@ export default function ShutdownApp({ window: win }: { window: WindowInstance })
             checked={choice === "dos"}
             onChange={() => setChoice("dos")}
           />
-          Restart in Arkiv-DOS 0x44…0044 Mode
+          Visit the retro DOS corner
         </label>
       </div>
       <div style={{ display: "flex", gap: 8 }}>

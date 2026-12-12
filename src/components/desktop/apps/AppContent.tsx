@@ -128,6 +128,7 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const { config } = useHavenKernel();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
 
   const mountKey = app.id as keyof typeof config.appMounts;
   const mountCfg = mountKey in config.appMounts ? config.appMounts[mountKey] : undefined;
@@ -174,11 +175,22 @@ export function AppContent({ window: win, app }: AppContentProps) {
 
   if (isIframe) {
     return (
-      <div className="app-iframe-wrap">
+      <div className="app-iframe-wrap" style={{ position: "relative" }}>
         <div className="app-iframe-fallback">
           <span>
-            {app.glyph} {app.name} — Embedded App (<code className="mono">{baseUrl}</code>)
+            {app.glyph} {app.name}
+            {!iframeLoaded ? " — opening… (first load can take a few seconds)" : ""}
           </span>
+          <button
+            type="button"
+            className="w98-button w98-button-sm"
+            onClick={() => {
+              setIframeLoaded(false);
+              setRetryKey((k) => k + 1);
+            }}
+          >
+            ↻ Reload
+          </button>
           <a href={baseUrl} target="_blank" rel="noopener noreferrer">
             Open in new tab ↗
           </a>
@@ -196,8 +208,32 @@ export function AppContent({ window: win, app }: AppContentProps) {
           modals, or reach the parent DOM cross-origin. Per-app tokens are unverified against
           framed-app code (external to this repo); widen only per app on framed-owner evidence.
         */}
+        {!iframeLoaded && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "grid",
+              placeItems: "center",
+              background: "var(--theme-surface-variant, #c0c0c0)",
+              zIndex: 2,
+              textAlign: "center",
+              padding: 16,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 28 }} aria-hidden="true">{app.glyph}</div>
+              <div style={{ marginTop: 6 }}>Opening {app.name}…</div>
+              <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>
+                First load can take a few seconds. Still stuck? Use ↻ Reload above.
+              </div>
+            </div>
+          </div>
+        )}
         <iframe
+          key={`${retryKey}:${iframeSrc}`}
           ref={iframeRef}
+          onLoad={() => setIframeLoaded(true)}
           src={iframeSrc}
           title={app.name}
           className="app-iframe"
@@ -213,7 +249,10 @@ export function AppContent({ window: win, app }: AppContentProps) {
   if (!NativeComponent) {
     return (
       <div style={{ padding: 20, textAlign: "center" }}>
-        <p>App module not found for <code>{app.id}</code>.</p>
+        <p>Hmm — {app.name} couldn&apos;t be opened.</p>
+        <button type="button" className="w98-button" onClick={() => setRetryKey((k) => k + 1)}>
+          Try again
+        </button>
       </div>
     );
   }

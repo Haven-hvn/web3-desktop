@@ -173,11 +173,11 @@ export function TransferDialog() {
         : primary.status === "error"
           ? "Transfer Error"
           : primary.direction === "upload"
-            ? "Uploading to Haven…"
-            : "Downloading from Haven…";
+            ? "Uploading…"
+            : "Downloading…";
 
-  const defaultFrom = primary.direction === "upload" ? "Local Disk" : "Filecoin / IPFS";
-  const defaultTo = primary.direction === "upload" ? "Filecoin Synapse" : "Haven OS Shared Cache";
+  const defaultFrom = primary.direction === "upload" ? "Your device" : "The shared shelf";
+  const defaultTo = primary.direction === "upload" ? "The shared shelf" : "Your device";
   const fromLabel = primary.from || defaultFrom;
   const toLabel = primary.to || defaultTo;
   const eta = formatEta(primary.loaded, primary.total, primary.rateBytesPerSec);

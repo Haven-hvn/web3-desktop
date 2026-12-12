@@ -32,7 +32,7 @@ export function Taskbar({
   onShutdown,
 }: TaskbarProps) {
   const { windowManager, isMobile } = useDesktop();
-  const { arkivProbe, wallet, unlockedKeys, config } = useHavenKernel();
+  const { arkivProbe, wallet, unlockedKeys } = useHavenKernel();
   const { cycleTheme, theme } = useTheme();
   const clock = useClock();
 
@@ -95,17 +95,17 @@ export function Taskbar({
         <button
           type="button"
           className="tray-button"
-          title={`Arkiv (${config.arkivNetworkName}): ${arkivProbe?.online ? `Online (${arkivProbe.rttMs}ms)` : "Offline / Probing"} — Open Haven Atlas`}
+          title={`Files online: ${arkivProbe?.online ? "connected" : "connecting…"} — open Status`}
           onClick={() => onOpenApp("atlas")}
         >
           <span>{arkivProbe?.online ? "🟢" : "🟡"}</span>
-          {!isMobile && <span className="mono">{config.arkivNetworkName}</span>}
+          {!isMobile && <span>{arkivProbe?.online ? "Online" : "Connecting…"}</span>}
         </button>
 
         <button
           type="button"
           className="tray-button"
-          title={`Wallet & VetKD Keyring (${unlockedKeys.length} unlocked gates)`}
+          title={`Wallet — ${unlockedKeys.length} folder(s) unlocked` }
           onClick={() => onOpenApp("wallet")}
         >
           <span>🔑</span>
@@ -131,7 +131,7 @@ export function Taskbar({
         <button
           type="button"
           className="tray-button"
-          title="Control Panel / System Settings"
+          title="Settings"
           onClick={() => onOpenApp("settings")}
         >
           ⚙️

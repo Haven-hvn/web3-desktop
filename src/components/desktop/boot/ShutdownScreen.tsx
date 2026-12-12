@@ -8,11 +8,11 @@ export function ShutdownScreen() {
         <div className="shutdown-message">
           It is now safe to close your browser tab.
           <br />
-          All Haven state remains sovereign on Arkiv, Filecoin &amp; ICP.
+          Your files live on the shared shelf — they'll be here when you come back.
         </div>
         <div style={{ marginTop: 28 }}>
           <button type="button" className="w98-button" onClick={() => setPhase("boot-menu")}>
-            Restart Haven OS 98
+            Restart Desktop 98
           </button>
         </div>
       </div>

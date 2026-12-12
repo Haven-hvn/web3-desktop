@@ -34,12 +34,12 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
 
   const handleSave = () => {
     updateConfig(draft);
-    setSavedMsg("Settings saved! Live Haven OS kernel updated.");
+    setSavedMsg("Settings saved.");
     window.setTimeout(() => setSavedMsg(null), 3000);
   };
 
   const handleTestRpc = async () => {
-    setProbeMsg("Testing Arkiv RPC…");
+    setProbeMsg("Checking the file shelf…");
     const res = await probeArkiv(draft);
     if (res.online) {
       setProbeMsg(
@@ -65,11 +65,11 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
       <div className="w98-tabs" role="tablist">
         {(
           [
-            ["networks", "🌐 Networks & Rabdi"],
-            ["keyring", "🔑 Keyring & Cache"],
-            ["mounts", "🧩 App Mounts"],
-            ["clippy", "📎 Clippy & XMTP"],
-            ["appearance", "🎨 Appearance & Boot"],
+            ["networks", "🌐 File Shelf & Networks"],
+            ["keyring", "🔑 Unlocks & Storage"],
+            ["mounts", "🧩 App Sources"],
+            ["clippy", "📎 Chat Helper"],
+            ["appearance", "🎨 Appearance"],
           ] as [SettingsTab, string][]
         ).map(([id, label]) => (
           <button
@@ -89,7 +89,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
         {tab === "networks" && (
           <>
             <fieldset className="w98-groupbox">
-              <legend>Arkiv Metadata Network (OP L3 Precompile 0x44…0044)</legend>
+              <legend>Shared file shelf (advanced)</legend>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 {ARKIV_PRESETS.map((p) => (
                   <button
@@ -146,9 +146,9 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
             </fieldset>
 
             <fieldset className="w98-groupbox">
-              <legend>ICP Haven-AOL VetKD &amp; Filecoin / IPFS Gateways</legend>
+              <legend>Unlock helper &amp; file storage (advanced)</legend>
               <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 6, alignItems: "center" }}>
-                <label htmlFor="cfg-canister">Haven-AOL Canister</label>
+                <label htmlFor="cfg-canister">Unlock helper address</label>
                 <input
                   id="cfg-canister"
                   className="w98-field mono"
@@ -217,15 +217,15 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
         {tab === "keyring" && (
           <>
             <fieldset className="w98-groupbox">
-              <legend>OS VetKD Epoch Keyring ({unlockedKeys.length} active)</legend>
+              <legend>Folders you&apos;ve unlocked ({unlockedKeys.length})</legend>
               <p style={{ margin: "0 0 8px", fontSize: 11 }}>
-                Unlocked 30-day epoch keys stay in memory only and are shared across Haven Media,
-                Fairhaven, Redhaven, FeetOnFire, and Gate Explorer so you sign once per gate per
+                Unlocked folders stay unlocked in memory only, shared across Music & Video, the
+                boards, games and My Files — so you sign once per folder and everything here opens.
                 month.
               </p>
               {unlockedKeys.length === 0 ? (
                 <div style={{ fontSize: 11, opacity: 0.7 }}>
-                  No gates unlocked in this session yet.
+                  No folders unlocked yet — unlock one from My Files or Wallet.
                 </div>
               ) : (
                 <table className="data-table">
@@ -233,8 +233,8 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                     <tr>
                       <th>Chain</th>
                       <th>Token</th>
-                      <th>Threshold</th>
-                      <th>Epoch</th>
+                      <th>Needs</th>
+                      <th>Month</th>
                       <th>Holder</th>
                     </tr>
                   </thead>
@@ -253,15 +253,15 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               )}
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                 <button type="button" className="w98-button" onClick={forgetAllKeys}>
-                  🧹 Forget All VetKD Keys
+                  🧹 Forget all unlocked folders
                 </button>
               </div>
             </fieldset>
 
             <fieldset className="w98-groupbox">
-              <legend>Shared Arkiv Entity Cache</legend>
+              <legend>Shared file list</legend>
               <div style={{ fontSize: 12, marginBottom: 8 }}>
-                Currently indexed: <strong>{entities.length}</strong> Haven entities (shared with
+                Currently listed: <strong>{entities.length}</strong> files (shared with
                 embedded apps via <code>haven_getEntities</code>) · Active wallet:{" "}
                 <strong className="mono">{wallet.address ?? "Guest"}</strong>
               </div>
@@ -271,7 +271,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   className="w98-button"
                   onClick={() => void refreshUniverse()}
                 >
-                  🔄 Re-scan Arkiv Now
+                  🔄 Look for files again
                 </button>
                 <button
                   type="button"
@@ -284,7 +284,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
             </fieldset>
 
             <fieldset className="w98-groupbox">
-              <legend>Shared Playback &amp; Media Cache (IndexedDB)</legend>
+              <legend>Files saved on this device</legend>
               <div style={{ fontSize: 12, marginBottom: 8 }}>
                 Cached files: <strong>{mediaCacheStats.count}</strong> · Using{" "}
                 <strong className="mono">{formatBytes(mediaCacheStats.totalBytes)}</strong> of{" "}
@@ -313,20 +313,20 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
 
         {tab === "mounts" && (
           <fieldset className="w98-groupbox">
-            <legend>Embedded App Bundle URLs (iframe)</legend>
+            <legend>Where each app loads from (advanced)</legend>
             <p style={{ margin: "0 0 10px", fontSize: 11 }}>
-              Each Haven app runs as an embedded iframe bundle connected to the OS{" "}
-              <code>haven-os:v1</code> bridge (shared wallet, VetKD keyring, Arkiv entity cache,
-              and IndexedDB media cache). Point any app to a custom or local dev URL below.
+              Each app window below loads from its own address and shares your wallet and
+              unlocked folders (and cached files) with this desktop. Change only if you host
+              your own copy; point any app to a custom or local address below.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {(
                 [
-                  ["haven-media", "🎵 Haven Tunes 2000 (haven-tunes)"],
-                  ["haven-bay", "🏴‍☠️ The Haven Bay (haven-bay)"],
-                  ["fairhaven", "🍀 Fairhaven (4chan)"],
-                  ["redhaven", "👽 Redhaven (Reddit)"],
-                  ["feetonfire", "🔥 FeetOnFire (StepMania DDR)"],
+                  ["haven-media", "🎵 Music & Video"],
+                  ["haven-bay", "📤 Share Files"],
+                  ["fairhaven", "🍀 Imageboard"],
+                  ["redhaven", "👽 Forums"],
+                  ["feetonfire", "🔥 Dance Game"],
                 ] as const
               ).map(([key, label]) => (
                 <div
@@ -349,7 +349,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
 
         {tab === "appearance" && (
           <fieldset className="w98-groupbox">
-            <legend>Desktop Theme &amp; Window Behavior</legend>
+            <legend>Theme &amp; startup</legend>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {themeList.map((t) => (
                 <label
@@ -392,7 +392,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
 
         {tab === "clippy" && (
           <fieldset className="w98-groupbox">
-            <legend>📎 Clippy — Multi-User XMTP Assistant &amp; Agent Bridge</legend>
+            <legend>📎 Chat helper</legend>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                 <input
@@ -404,7 +404,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </label>
 
               <div className="form-row">
-                <label>XMTP Environment:</label>
+                <label>Chat network:</label>
                 <select
                   className="w98-input"
                   value={draft.clippyXmtpEnv}
@@ -415,13 +415,13 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                     })
                   }
                 >
-                  <option value="production">production (public XMTP network)</option>
-                  <option value="dev">dev (XMTP dev network)</option>
+                  <option value="production">Main chat network</option>
+                  <option value="dev">Test chat network</option>
                 </select>
               </div>
 
               <div className="form-row">
-                <label>Room URL (matches agent allowed_rooms):</label>
+                <label>Chat room address:</label>
                 <input
                   type="text"
                   className="w98-input mono"
@@ -431,7 +431,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </div>
 
               <div className="form-row">
-                <label>Standing Agent XMTP Address:</label>
+                <label>Helper bot address (advanced):</label>
                 <input
                   type="text"
                   className="w98-input mono"
@@ -441,7 +441,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </div>
 
               <div className="form-row">
-                <label>GunDB Relay Peers (comma-separated, multi-user presence):</label>
+                <label>Presence helpers (comma-separated):</label>
                 <input
                   type="text"
                   className="w98-input mono"
@@ -455,7 +455,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
       </div>
 
       <div className="app-statusbar">
-        <span>{savedMsg ?? `Active Arkiv: ${config.arkivRpcUrl}`}</span>
+        <span>{savedMsg ?? `File shelf: ${config.arkivNetworkName}`}</span>
         <div style={{ display: "flex", gap: 6 }}>
           <button
             type="button"

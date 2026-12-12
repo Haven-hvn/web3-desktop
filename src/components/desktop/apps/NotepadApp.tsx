@@ -7,7 +7,7 @@ export default function NotepadApp() {
     try {
       return (
         localStorage.getItem(STORAGE_KEY) ??
-        "Haven OS 98 Scratchpad\n\nPaste Arkiv entity keys, Filecoin CIDs, or token gate addresses here.\nSaved automatically to localStorage."
+        "Notebook\n\nJot things down here — it saves on this device as you type."
       );
     } catch {
       return "";

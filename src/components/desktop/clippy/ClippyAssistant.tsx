@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDesktop } from "../../../context/DesktopContext";
-import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { shortAddress } from "../../../kernel/protocol";
 import { parseAgentActions } from "../../../services/clippy/clippyActions";
 import { ClippySprite, type ClippyMood } from "./ClippySprite";
@@ -13,14 +12,13 @@ interface ClippyAssistantProps {
 }
 
 const QUICK_PROMPTS = [
-  "What apps are on Haven OS?",
-  "How do VetKD token gates work?",
-  "Where can I upload media?",
+  "What apps are on this desktop?",
+  "How do locked folders work?",
+  "How do I share a file?",
 ];
 
 export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   const { windowManager } = useDesktop();
-  const { config } = useHavenKernel();
 
   const [bubbleOpen, setBubbleOpen] = useState(false);
   const [showPeers, setShowPeers] = useState(false);
@@ -185,19 +183,19 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
         <section
           className="clippy-bubble"
           role="dialog"
-          aria-label="Clippy Multi-User XMTP Assistant"
+          aria-label="Clippy chat helper"
         >
           <header className="clippy-bubble-header">
             <div className="clippy-bubble-title">
               <span>{statusDot}</span>
-              <strong>Clippy · Haven XMTP</strong>
+              <strong>Clippy · Chat</strong>
             </div>
             <div className="clippy-bubble-controls">
               <button
                 type="button"
                 className="w98-button clippy-mini-btn"
                 onClick={() => setShowPeers((v) => !v)}
-                title="Show online room participants & agent XMTP address"
+                title="See who's in the room"
               >
                 👥 {onlineCount}
               </button>
@@ -205,8 +203,8 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                 type="button"
                 className="w98-button clippy-mini-btn"
                 onClick={() => windowManager.openApp("shoutbox")}
-                title="Open Shoutbox room"
-                aria-label="Open Shoutbox room"
+                title="Open the Chat room"
+                aria-label="Open the Chat room"
               >
                 💬
               </button>
@@ -214,7 +212,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                 type="button"
                 className="w98-button clippy-mini-btn"
                 onClick={() => windowManager.openApp("settings")}
-                title="Configure XMTP Room / Agent / Gun Relay in Control Panel"
+                title="Chat settings"
               >
                 ⚙️
               </button>
@@ -242,11 +240,11 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
           <div className="clippy-status-strip mono">
             <span title={engineState.roomUrl}>
               {engineState.status === "ready"
-                ? `XMTP (${config.clippyXmtpEnv}) · ${engineState.relayConnected ? "Multi-User Relay" : "Direct + Agent"}`
+                ? "Connected — this room is public, anyone here can read it"
                 : engineState.statusDetail}
             </span>
-            <span title={`Standing Agent: ${engineState.agentAddress}`}>
-              Agent: {shortAddress(engineState.agentAddress)}
+            <span title={engineState.agentAddress}>
+              🤖 helper: {shortAddress(engineState.agentAddress)}
             </span>
           </div>
 
@@ -286,7 +284,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             {engineState.status === "error" ? (
               <div className="clippy-error-box">
                 <p>
-                  <strong>Hmm, I couldn't connect to XMTP.</strong>
+                  <strong>Hmm, I couldn't connect to the chat room.</strong>
                 </p>
                 <p className="mono">{engineState.error}</p>
                 <button
@@ -300,12 +298,11 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             ) : engineState.messages.length === 0 ? (
               <div className="clippy-welcome">
                 <p>
-                  <strong>It looks like you're using Haven OS 98!</strong>
+                  <strong>Hi! I&apos;m Clippy 📎</strong>
                 </p>
                 <p>
-                  This is a live multi-user XMTP chat room with the public Haven
-                  agent (<span className="mono">{shortAddress(engineState.agentAddress)}</span>).
-                  Ask a question or chat with other desktop visitors!
+                  This is a live room shared with everyone on this desktop — no private
+                  messages yet. Ask me a question, or say hello to the room!
                 </p>
                 <div className="clippy-prompts">
                   {QUICK_PROMPTS.map((prompt) => (
@@ -428,7 +425,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             onClick={() => setBubbleOpen(true)}
           >
             {unreadCount > 0
-              ? `${unreadCount} new XMTP message${unreadCount > 1 ? "s" : ""}!`
+              ? `${unreadCount} new message${unreadCount > 1 ? "s" : ""} in the room!`
               : "Need help? Ask Clippy!"}
           </button>
         )}

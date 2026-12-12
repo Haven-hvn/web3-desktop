@@ -19,6 +19,19 @@ import {
 type FilterKind = "all" | "my-uploads" | "gate" | "group";
 type AuthorScope = "all" | "verified" | "peers" | "mine";
 
+function friendlyKind(mimeType: string, grp: string): string {
+  if (mimeType.startsWith("video/") || grp.includes(".video.")) return "Video";
+  if (mimeType.startsWith("audio/") || grp.includes(".audio.")) return "Music";
+  if (mimeType.startsWith("image/") || grp.includes(".image.")) return "Picture";
+  if (grp.includes(".board.")) return "Post";
+  if (grp.includes(".file.")) return "File pack";
+  return "File";
+}
+
+function isMineFromEntity(entity: HavenEntity, myAddrLower: string | null): string {
+  return myAddrLower && entity.owner.toLowerCase() === myAddrLower ? "you" : shortAddress(entity.owner);
+}
+
 export default function ExplorerApp({ window: win }: { window: WindowInstance }) {
   const { openWith, windowManager } = useDesktop();
   const {
@@ -124,11 +137,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
 
   const handleUnlock = async () => {
     if (!activeGate) return;
-    setActionMsg("Requesting EIP-712 signature & ICP VetKD 30-day epoch key…");
+    setActionMsg("Asking your wallet to unlock this folder — one signature…");
     try {
       await unlockGate(activeGate, activeGate.epoch);
       setActionMsg(
-        "Epoch key unlocked in OS Keyring! You can now decrypt all peer uploads in this DataDAO across every Haven app.",
+        "Unlocked! Files in this folder now open everywhere on this desktop.",
       );
     } catch (err) {
       setActionMsg(err instanceof Error ? err.message : String(err));
@@ -139,11 +152,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     const meta = getGateMeta(g.gate);
     const unlocked = Boolean(g.gate && findUnlockedKey(g.gate));
     const standing = classifyGateStanding(g, meta, unlocked);
-    const chainTag = g.gate ? CHAINS[g.gate.chainId]?.shortName ?? g.gate.chainId : "PUB";
+    const chainTag = g.gate ? CHAINS[g.gate.chainId]?.shortName ?? g.gate.chainId : "Open";
     const label = g.isPublic
-      ? "Public Commons"
+      ? "Open to everyone"
       : meta && meta.symbol !== "TOKEN"
-        ? `$${meta.symbol} (≥${g.gate?.threshold})`
+        ? `${meta.symbol} (need ${g.gate?.threshold}+)`
         : `${g.slug} (≥${g.gate?.threshold ?? 1})`;
     const icon =
       standing === "public"
@@ -178,12 +191,12 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
 
   const addressBar =
     filterKind === "all"
-      ? "haven://rabdi/all-drives"
+      ? "📁 All files"
       : filterKind === "my-uploads"
-        ? `haven://my-uploads/${wallet.address ? shortAddress(wallet.address) : "guest"}`
+        ? `👤 My uploads${wallet.address ? ` — ${shortAddress(wallet.address)}` : ""}`
         : filterKind === "gate"
-          ? `haven://shared-dao/${selectedGateEntry?.slug ?? filterValue}`
-          : `haven://groups/${filterValue}`;
+          ? `📂 ${selectedGateEntry?.title ?? filterValue}`
+          : `🏷️ ${friendlyKind("", filterValue)}`;
 
   return (
     <div className="app-shell">
@@ -194,16 +207,16 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           disabled={loadingUniverse}
           onClick={() => void refreshUniverse()}
         >
-          {loadingUniverse ? "Scanning…" : "🔄 Refresh"}
+          {loadingUniverse ? "Looking…" : "🔄 Refresh"}
         </button>
         <button
           type="button"
           className="w98-button w98-button-sm"
           disabled={checkingGates}
           onClick={() => void recheckGateMemberships()}
-          title="Re-check EVM balanceOf across all discovered DataDAOs"
+          title="Re-check your token balances for every folder"
         >
-          {checkingGates ? "Checking DAOs…" : "🪪 Verify DAO Access"}
+          {checkingGates ? "Checking…" : "🪪 Check my folders"}
         </button>
         <div className="w98-field mono" style={{ flex: 1, minWidth: 160 }}>
           {addressBar}
@@ -212,7 +225,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           type="search"
           className="w98-field"
           style={{ width: 165 }}
-          placeholder="Filter title, owner, grp…"
+          placeholder="Search title or owner…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -231,7 +244,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
               setFilterValue("");
             }}
           >
-            <span>💻 All Network Drives</span>
+            <span>💻 All Files</span>
             <span className="badge mono">{entities.length}</span>
           </button>
           <button
@@ -248,7 +261,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           </button>
 
           <div className="sidebar-section-title">
-            🌐 My Shared DataDAOs ({myDaos.length})
+            🌐 Folders I Can Open ({myDaos.length})
           </div>
           {myDaos.length > 0 ? (
             myDaos.map(renderDriveButton)
@@ -256,23 +269,23 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
             <div style={{ padding: "4px 8px 6px", fontSize: 10, opacity: 0.72, lineHeight: 1.35 }}>
               {wallet.address
                 ? checkingGates
-                  ? "Checking L1/L2 token balances…"
-                  : "No held token gates matched yet."
-                : "Connect wallet or Watch Address to mount your shared DataDAO drives."}
+                  ? "Checking your tokens…"
+                  : "No folders matched your wallet yet. Browsing the open folders below still works."
+                : "Connect your wallet to see folders you can open — or just browse the open ones below."}
             </div>
           )}
 
           <div className="sidebar-section-title">
-            🔒 Other DataDAOs ({lockedDaos.length})
+            🔒 Locked Folders ({lockedDaos.length})
           </div>
           {lockedDaos.map(renderDriveButton)}
 
           <div className="sidebar-section-title">
-            📂 Public Commons ({publicDrives.length})
+            📂 Open Folders ({publicDrives.length})
           </div>
           {publicDrives.map(renderDriveButton)}
 
-          <div className="sidebar-section-title">Protocol Groups (grp)</div>
+          <div className="sidebar-section-title">Kinds of Files</div>
           {groups.map(([grp, count]) => (
             <button
               key={grp}
@@ -284,8 +297,8 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 setFilterValue(grp);
               }}
             >
-              <span className="mono" style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis" }}>
-                {grp}
+              <span title={grp} style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                {friendlyKind("", grp)}
               </span>
               <span className="badge mono">{count}</span>
             </button>
@@ -316,31 +329,31 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 <div>
                   <strong>
                     {selectedGateEntry.isPublic
-                      ? "📂 Public Commons (Open Shared Folder)"
-                      : `🌐 Shared DataDAO: ${activeGateMeta?.name ?? selectedGateEntry.title} (${activeGateMeta?.symbol ?? "TOKEN"})`}
+                      ? "📂 Open Folder — anyone can read this"
+                      : `🌐 Shared Folder: ${activeGateMeta?.name ?? selectedGateEntry.title} (${activeGateMeta?.symbol ?? "TOKEN"})`}
                   </strong>
-                  <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
+                  <div style={{ fontSize: 11, opacity: 0.85, marginTop: 2 }}>
                     {selectedGateEntry.gate
-                      ? `${CHAINS[selectedGateEntry.gate.chainId]?.name ?? selectedGateEntry.gate.chainId} • ${selectedGateEntry.gate.tokenAddress} • Threshold ≥ ${selectedGateEntry.gate.threshold}`
-                      : "Ungated clear files readable by anyone"}
+                      ? `Needs at least ${selectedGateEntry.gate.threshold} ${activeGateMeta?.symbol ?? "of its token"} — on ${CHAINS[selectedGateEntry.gate.chainId]?.name ?? selectedGateEntry.gate.chainId}`
+                      : "Open to everyone — no token needed"}
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}>
                   <span className="badge mono">
-                    👥 {selectedGateEntry.uniqueUploaders.length} uploader(s)
+                    👥 {selectedGateEntry.uniqueUploaders.length} people share here
                   </span>
                   <span className="badge mono">
-                    ✓ {selectedGateEntry.attestedCount} attested
+                    ✓ {selectedGateEntry.attestedCount} member-checked
                   </span>
                   {selectedGateEntry.gate && activeGateMeta?.isHolder === true && (
                     <span className="badge badge-ok">
-                      ✓ DAO Member ({formatTokenAmount(activeGateMeta.userBalance, activeGateMeta.decimals)}{" "}
+                      ✓ You&apos;re a member ({formatTokenAmount(activeGateMeta.userBalance, activeGateMeta.decimals)}{" "}
                       {activeGateMeta.symbol})
                     </span>
                   )}
                   {selectedGateEntry.gate && activeGateMeta?.isHolder === false && (
                     <span className="badge badge-err">
-                      🔒 Not a Holder (bal: {formatTokenAmount(activeGateMeta.userBalance, activeGateMeta.decimals)})
+                      🔒 Not a member yet — you have {formatTokenAmount(activeGateMeta.userBalance, activeGateMeta.decimals)}
                     </span>
                   )}
                   {selectedGateEntry.gate && !activeGateUnlocked && (
@@ -349,11 +362,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                       className="w98-button w98-button-sm w98-button-primary"
                       onClick={() => void handleUnlock()}
                     >
-                      🔑 Unlock Shared Folder Key
+                      🔑 Unlock this folder once
                     </button>
                   )}
                   {activeGateUnlocked && (
-                    <span className="badge badge-ok">🔓 Epoch Key Unlocked</span>
+                    <span className="badge badge-ok">🔓 Unlocked on this device</span>
                   )}
                 </div>
               </div>
@@ -362,10 +375,10 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 <span style={{ opacity: 0.75 }}>Show:</span>
                 {(
                   [
-                    ["all", "All DAO Uploads (You + Peers)"],
-                    ["verified", "✓ Verified Holder Receipts Only"],
-                    ["peers", "👥 Peers Only"],
-                    ["mine", "👤 My Uploads Only"],
+                    ["all", "Everyone's files"],
+                    ["verified", "✓ Member-checked only"],
+                    ["peers", "👥 Other people"],
+                    ["mine", "👤 Only mine"],
                   ] as [AuthorScope, string][]
                 ).map(([id, label]) => (
                   <button
@@ -385,10 +398,10 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Name / Subject</th>
-                  <th>Author / DAO Trust</th>
-                  <th>Group (`grp`)</th>
-                  <th>MIME / Size</th>
+                  <th>Name</th>
+                  <th>Shared by</th>
+                  <th>Kind</th>
+                  <th>Size</th>
                   <th>Access</th>
                   <th>Open With</th>
                 </tr>
@@ -429,28 +442,28 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                           {entity.hasAttestation && (
                             <span
                               className="badge badge-ok"
-                              title="Carries Haven-AOL Ed25519 holder attestation (payload.attn)"
+                              title="This was shared by someone checked as a member of this folder."
                             >
-                              ✓ Attested
+                              ✓ Member-checked
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="mono" style={{ fontSize: 11 }}>
-                        {entity.grp}
+                      <td>
+                        {friendlyKind(entity.mimeType, entity.grp)}
                       </td>
                       <td className="mono" style={{ fontSize: 11 }}>
-                        {entity.mimeType} {entity.media?.size ? `(${formatBytes(entity.media.size)})` : ""}
+                        {entity.media?.size ? formatBytes(entity.media.size) : "—"}
                       </td>
                       <td>
                         {entity.sealedMask > 0 ? (
                           findUnlockedKey(entity.gate, entity.gate?.epoch) ? (
                             <span className="badge badge-ok">🔓 Unlocked</span>
                           ) : (
-                            <span className="badge badge-warn">🔒 Sealed</span>
+                            <span className="badge badge-warn">🔒 Locked</span>
                           )
                         ) : (
-                          <span className="badge badge-info">🌐 Clear</span>
+                          <span className="badge badge-info">🌐 Open</span>
                         )}
                       </td>
                       <td>
@@ -482,10 +495,10 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                   <tr>
                     <td colSpan={6} style={{ padding: 18, textAlign: "center", opacity: 0.7 }}>
                       {loadingUniverse
-                        ? "Scanning Arkiv Rabdi entities…"
+                        ? "Looking for shared files…"
                         : filterKind === "my-uploads" && !wallet.address
-                          ? "Connect your EVM wallet or set a Watch Address in Wallet & Keys to filter your uploads."
-                          : "No Arkiv entities match this view."}
+                          ? "Connect your wallet (or peek at an address in Wallet) to see your uploads."
+                          : "Nothing here yet — shared files will appear as people add them."}
                     </td>
                   </tr>
                 )}
@@ -506,8 +519,8 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                 <div>
                   <strong>{selectedEntity.title}</strong>{" "}
-                  <span className="mono" style={{ fontSize: 11, opacity: 0.75 }}>
-                    ({shortKey(selectedEntity.key)} · uploaded by {shortAddress(selectedEntity.owner)})
+                  <span style={{ fontSize: 11, opacity: 0.75 }}>
+                    shared by {isMineFromEntity(selectedEntity, myAddrLower)}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
@@ -532,17 +545,22 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 </div>
               </div>
 
-              <div className="mono" style={{ fontSize: 11, marginTop: 6, display: "flex", gap: 10, flexWrap: "wrap", opacity: 0.85 }}>
-                <span>grp={selectedEntity.grp}</span>
-                {selectedEntity.media?.piece && <span>piece={selectedEntity.media.piece.slice(0, 22)}…</span>}
-                {selectedEntity.media?.fcid && <span>fcid={selectedEntity.media.fcid.slice(0, 22)}…</span>}
-                {selectedEntity.hasAttestation && (
-                  <span>
-                    attn={selectedEntity.attestation?.isMerkle ? "Merkle-V2" : "HAVEN_ATTEST_V1"}
-                    {selectedEntity.attestation?.balance ? ` (bal=${selectedEntity.attestation.balance})` : ""}
-                  </span>
-                )}
-              </div>
+              <details style={{ marginTop: 6 }}>
+                <summary style={{ cursor: "pointer", fontSize: 11, opacity: 0.8 }}>File details</summary>
+                <div className="mono" style={{ fontSize: 11, marginTop: 4, display: "flex", gap: 10, flexWrap: "wrap", opacity: 0.85 }}>
+                  <span>kind: {selectedEntity.grp}</span>
+                  <span>format: {selectedEntity.mimeType}</span>
+                  <span>id: {shortKey(selectedEntity.key)}</span>
+                  {selectedEntity.media?.piece && <span>stored file: {selectedEntity.media.piece.slice(0, 22)}…</span>}
+                  {selectedEntity.media?.fcid && <span>stored file: {selectedEntity.media.fcid.slice(0, 22)}…</span>}
+                  {selectedEntity.hasAttestation && (
+                    <span>
+                      member-checked: {selectedEntity.attestation?.isMerkle ? "Merkle-V2" : "v1"}
+                      {selectedEntity.attestation?.balance ? ` (balance ${selectedEntity.attestation.balance})` : ""}
+                    </span>
+                  )}
+                </div>
+              </details>
               {actionMsg && (
                 <div style={{ fontSize: 11, marginTop: 4, color: "var(--theme-info)" }}>{actionMsg}</div>
               )}
@@ -553,7 +571,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
 
       <div className="app-statusbar">
         <span>
-          {filtered.length} object(s) · {myDaos.length} My DataDAO(s) · {lockedDaos.length} Locked DAO(s) ·{" "}
+          {filtered.length} file(s) · {myDaos.length} folder(s) you can open · {lockedDaos.length} locked ·{" "}
           {scanStatus}
         </span>
         <div style={{ display: "flex", gap: 5 }}>
@@ -562,14 +580,14 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
             className="w98-button w98-button-sm"
             onClick={() => windowManager.openApp("wallet")}
           >
-            🔑 Wallet / Watch Address
+            🔑 Wallet
           </button>
           <button
             type="button"
             className="w98-button w98-button-sm"
             onClick={() => windowManager.openApp("settings")}
           >
-            ⚙️ Control Panel
+            ⚙️ Settings
           </button>
         </div>
       </div>

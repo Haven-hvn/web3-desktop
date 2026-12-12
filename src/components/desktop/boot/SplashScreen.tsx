@@ -4,7 +4,7 @@ import { useHavenKernel } from "../../../context/HavenKernelContext";
 
 export function SplashScreen() {
   const { setPhase } = useDesktop();
-  const { config, scanStatus } = useHavenKernel();
+  const { scanStatus } = useHavenKernel();
 
   useEffect(() => {
     const t = window.setTimeout(() => setPhase("login"), 1200);
@@ -24,10 +24,8 @@ export function SplashScreen() {
       <div className="splash-emblem" aria-hidden="true">
         🪐
       </div>
-      <h1 className="splash-title">Haven OS 98</h1>
-      <p className="splash-sub">
-        Apps Over Data • Arkiv ({config.arkivNetworkName}) + EVM Gates + ICP VetKD + Filecoin
-      </p>
+      <h1 className="splash-title">Desktop 98</h1>
+      <p className="splash-sub">Your files, music, boards and games — all on one desktop</p>
       <div className="splash-bar" aria-hidden="true">
         <div className="splash-bar-fill" />
       </div>

@@ -47,7 +47,7 @@ export interface ThemeDefinition {
 export const THEMES: Record<string, ThemeDefinition> = {
   classic: {
     id: "classic",
-    name: "Haven 98 Classic",
+    name: "Classic 98",
     description: "Classic Windows 98 teal desktop with crisp beveled chrome",
     isDark: false,
     isHighContrast: false,
@@ -91,7 +91,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
   observatory: {
     id: "observatory",
     name: "Observatory Dark",
-    description: "Dark obsidian theme inspired by the Haven Atlas Observatory",
+    description: "Dark theme for night owls",
     isDark: true,
     isHighContrast: false,
     colors: {

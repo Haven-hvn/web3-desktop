@@ -44,7 +44,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (!error) return this.props.children;
 
     const chunkError = isChunkLoadError(error);
-    const title = this.props.scope ? `${this.props.scope} encountered an error` : "Haven OS 98 encountered an error";
+    const title = this.props.scope ? `${this.props.scope} encountered an error` : "Desktop 98 encountered an error";
 
     return (
       <div
@@ -72,7 +72,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, fontSize: 12 }}>
             <p style={{ margin: 0 }}>
               {chunkError
-                ? "This app module failed to load — usually because Haven OS was just updated on PinMe or the gateway dropped the request."
+                ? "This part failed to load — usually a momentary network hiccup, or the desktop was just updated. Retrying usually fixes it."
                 : "An unexpected error occurred inside this component. Your desktop session is still intact."}
             </p>
             <div
@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 className="w98-button w98-button-primary"
                 onClick={() => window.location.reload()}
               >
-                Reload Haven OS
+                Reload desktop
               </button>
             </div>
           </div>

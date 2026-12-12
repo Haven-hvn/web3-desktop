@@ -4,23 +4,22 @@ import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import {
   CHAINS,
-  currentEpochNow,
   getCompatibleApps,
   shortAddress,
   shortKey,
 } from "../../../kernel/protocol";
 
 const TARGET_APPS: { id: AppId; label: string; analogy: string; color: string }[] = [
-  { id: "haven-media", label: "Haven Tunes", analogy: "Classic Media / Video & Audio", color: "#0ea5e9" },
-  { id: "fairhaven", label: "Fairhaven", analogy: "4chan / Gated Boards", color: "#22c55e" },
-  { id: "redhaven", label: "Redhaven", analogy: "Reddit / Ranked Feeds", color: "#f97316" },
-  { id: "feetonfire", label: "FeetOnFire", analogy: "DDR / StepMania Packs", color: "#ef4444" },
-  { id: "explorer", label: "Gate Explorer", analogy: "My Computer / Inspector", color: "#a855f7" },
+  { id: "haven-media", label: "Music & Video", analogy: "songs & videos", color: "#0ea5e9" },
+  { id: "fairhaven", label: "Imageboard", analogy: "fast scrolling board", color: "#22c55e" },
+  { id: "redhaven", label: "Forums", analogy: "topics ranked by votes", color: "#f97316" },
+  { id: "feetonfire", label: "Dance Game", analogy: "the arrow-key dance game", color: "#ef4444" },
+  { id: "explorer", label: "My Files", analogy: "browse everything", color: "#a855f7" },
 ];
 
 export default function PlanetVisualizerApp() {
   const { openWith, windowManager } = useDesktop();
-  const { entities, gates, arkivProbe, config, loadingUniverse, refreshUniverse, unlockedKeys } =
+  const { entities, gates, arkivProbe, loadingUniverse, refreshUniverse, unlockedKeys } =
     useHavenKernel();
   const [selectedEntityKey, setSelectedEntityKey] = useState<string | null>(null);
 
@@ -48,14 +47,13 @@ export default function PlanetVisualizerApp() {
   return (
     <div className="app-shell">
       <div className="app-header-bar">
-        <strong>🪐 Haven L7 — Apps Over Data Visualizer</strong>
-        <span className="badge badge-info mono">
-          Arkiv: {config.arkivNetworkName}{" "}
-          {arkivProbe?.online ? `#${arkivProbe.blockNumber?.toLocaleString()}` : "probing"}
+        <strong>👋 Welcome — how this desktop works</strong>
+        <span className="badge badge-info">
+          {arkivProbe?.online ? "● Files online" : "○ Connecting…"}
         </span>
-        <span className="badge mono">{entities.length} entities</span>
-        <span className="badge mono">{gates.length} gates</span>
-        <span className="badge mono">Epoch #{currentEpochNow()}</span>
+        <span className="badge">{entities.length} files online</span>
+        <span className="badge">{gates.length} locked folders</span>
+        <span className="badge">{unlockedKeys.length} unlocked by you</span>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button
             type="button"
@@ -66,7 +64,7 @@ export default function PlanetVisualizerApp() {
               })
             }
           >
-            🪟 Tile Fairhaven + Redhaven
+            🪟 Two boards side by side
           </button>
           <button
             type="button"
@@ -74,7 +72,7 @@ export default function PlanetVisualizerApp() {
             disabled={loadingUniverse}
             onClick={() => void refreshUniverse()}
           >
-            {loadingUniverse ? "Scanning…" : "🔄 Refresh Rabdi"}
+            {loadingUniverse ? "Looking…" : "🔄 Refresh"}
           </button>
         </div>
       </div>
@@ -89,17 +87,22 @@ export default function PlanetVisualizerApp() {
           }}
         >
           <div style={{ fontSize: 12, marginBottom: 10, opacity: 0.9 }}>
-            <strong>One Protocol, Four Public Networks, Many Interchangeable UIs:</strong> Content
-            bytes live encrypted on <strong>Filecoin/IPFS</strong>, access control is checked via{" "}
-            <strong>EVM L2 ownership</strong> + <strong>ICP Haven-AOL VetKD</strong>, and metadata
-            is indexed on <strong>Arkiv ({config.arkivNetworkName})</strong>. Click any live entity
-            below to see every desktop app that can open the exact same record.
+            <strong>The one idea:</strong> every app here opens the <strong>same shared files</strong>.
+            Pick a file below and open it in music, on a board, or in a game — no copies, no
+            account. Files in locked folders open once you connect a wallet that has access, and
+            stay unlocked here.{" "}
+            <span style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+              <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("haven-media")}>🎵 Play something</button>
+              <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("fairhaven")}>🍀 Read the board</button>
+              <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("haven-bay")}>📤 Share a file</button>
+              <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("wallet")}>🔑 Connect wallet</button>
+            </span>
           </div>
 
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "minmax(170px, 1fr) minmax(230px, 1.4fr) minmax(195px, 1.1fr)",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(210px, 100%), 1fr))",
               gap: 12,
               alignItems: "stretch",
             }}
@@ -107,7 +110,7 @@ export default function PlanetVisualizerApp() {
             {/* Column 1: 4 Public Networks */}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div className="mono" style={{ fontSize: 10, color: "#7dd3fc", letterSpacing: 1 }}>
-                LAYER 1–6 · PUBLIC NETWORKS
+                BEHIND THE SCENES
               </div>
               <div
                 style={{
@@ -116,11 +119,10 @@ export default function PlanetVisualizerApp() {
                   padding: 8,
                 }}
               >
-                <div style={{ fontWeight: "bold", color: "#5eead4" }}>🗂️ Arkiv OP L3 (0x44…0044)</div>
+                <div style={{ fontWeight: "bold", color: "#5eead4" }}>🗂️ The shared file shelf</div>
                 <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
-                  {config.arkivNetworkName} ·{" "}
                   {arkivProbe?.online
-                    ? `${arkivProbe.entityCount?.toLocaleString()} total entities`
+                    ? `${arkivProbe.entityCount?.toLocaleString()} files listed, updated live`
                     : "Connecting…"}
                 </div>
               </div>
@@ -131,11 +133,11 @@ export default function PlanetVisualizerApp() {
                   padding: 8,
                 }}
               >
-                <div style={{ fontWeight: "bold", color: "#93c5fd" }}>⛓️ EVM L1 / L2 Gates</div>
+                <div style={{ fontWeight: "bold", color: "#93c5fd" }}>🔒 Locked folders</div>
                 <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
-                  ETH · Base · Arbitrum · OP · Sepolia
+                  Some folders need a token to open.
                   <br />
-                  {gates.length} active token/NFT gates
+                  {gates.length} locked folder(s) found
                 </div>
               </div>
               <div
@@ -145,11 +147,11 @@ export default function PlanetVisualizerApp() {
                   padding: 8,
                 }}
               >
-                <div style={{ fontWeight: "bold", color: "#fcd34d" }}>🔐 ICP Haven-AOL VetKD</div>
+                <div style={{ fontWeight: "bold", color: "#fcd34d" }}>🔑 Your unlocks</div>
                 <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
-                  {config.havenAolCanisterId}
+                  {unlockedKeys.length} folder(s) unlocked on this device.
                   <br />
-                  Epoch #{currentEpochNow()} · {unlockedKeys.length} unlocked
+                  Unlock once — every window here can open them.
                 </div>
               </div>
               <div
@@ -159,9 +161,9 @@ export default function PlanetVisualizerApp() {
                   padding: 8,
                 }}
               >
-                <div style={{ fontWeight: "bold", color: "#fda4af" }}>📦 Filecoin / IPFS Bytes</div>
+                <div style={{ fontWeight: "bold", color: "#fda4af" }}>💾 The files themselves</div>
                 <div className="mono" style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
-                  Sealed CommP (`piece`) &amp; clear `fcid`
+                  Stored online and fetched when you open them.
                 </div>
               </div>
             </div>
@@ -169,7 +171,7 @@ export default function PlanetVisualizerApp() {
             {/* Column 2: Live Haven Entities */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="mono" style={{ fontSize: 10, color: "#5eead4", letterSpacing: 1 }}>
-                LAYER 7 · LIVE HAVEN ENTITIES (SELECT ONE)
+                FILES ONLINE — PICK ONE
               </div>
               <div
                 style={{
@@ -187,8 +189,8 @@ export default function PlanetVisualizerApp() {
                 {sampleEntities.length === 0 && (
                   <div style={{ padding: 12, fontSize: 11, opacity: 0.75 }}>
                     {loadingUniverse
-                      ? "Scanning Rabdi Arkiv entities…"
-                      : "No Haven entities found yet on this Arkiv endpoint. Check Control Panel or click Refresh."}
+                      ? "Looking for shared files…"
+                      : "No files listed yet — they appear as people share them. Try Refresh in a moment."}
                   </div>
                 )}
                 {sampleEntities.map((e) => {
@@ -224,8 +226,7 @@ export default function PlanetVisualizerApp() {
                         </span>
                       </div>
                       <div className="mono" style={{ fontSize: 10, opacity: 0.75, marginTop: 2 }}>
-                        {e.grp} · {shortKey(e.key)}
-                        {e.media?.piece ? " · 🔒 piece" : e.media?.fcid ? " · 🌐 fcid" : ""}
+                        {e.sealedMask > 0 ? "🔒 locked folder" : "🌐 open to everyone"}
                       </div>
                     </button>
                   );
@@ -236,7 +237,7 @@ export default function PlanetVisualizerApp() {
             {/* Column 3: Compatible Desktop Apps */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="mono" style={{ fontSize: 10, color: "#fb923c", letterSpacing: 1 }}>
-                INTERCHANGEABLE UIs (CLICK TO LAUNCH)
+                OPEN IT IN…
               </div>
               {TARGET_APPS.map((t) => {
                 const compatible = activeEntity ? activeApps.includes(t.id as never) : true;
@@ -283,7 +284,7 @@ export default function PlanetVisualizerApp() {
         {activeEntity && (
           <fieldset className="w98-groupbox">
             <legend>
-              Selected Entity Wire Proof — Same Data Across {activeApps.length} Desktop Apps
+              Same file, {activeApps.length} app(s) that can open it
             </legend>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <span className="badge mono">key: {shortKey(activeEntity.key)}</span>
@@ -292,11 +293,11 @@ export default function PlanetVisualizerApp() {
               <span className="badge mono">owner: {shortAddress(activeEntity.owner)}</span>
               {activeEntity.gate ? (
                 <span className="badge badge-warn mono">
-                  gate: {CHAINS[activeEntity.gate.chainId]?.shortName ?? activeEntity.gate.chainId}:
+                  locked folder on {CHAINS[activeEntity.gate.chainId]?.shortName ?? activeEntity.gate.chainId}:
                   {shortAddress(activeEntity.gate.tokenAddress)} ≥ {activeEntity.gate.threshold}
                 </span>
               ) : (
-                <span className="badge badge-ok">Public / Ungated</span>
+                <span className="badge badge-ok">🌐 Open to everyone</span>
               )}
             </div>
             <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
@@ -321,13 +322,13 @@ export default function PlanetVisualizerApp() {
       </div>
 
       <div className="app-statusbar">
-        <span>Zero private backends (Datastores: 0) · All state lives on Arkiv, Filecoin, ICP &amp; EVM</span>
+        <span>No account needed · your unlocks stay on this device</span>
         <button
           type="button"
           className="w98-button w98-button-sm"
           onClick={() => windowManager.openApp("microstore")}
         >
-          🛒 Browse Awesome Haven Microstore
+          🛒 More apps
         </button>
       </div>
     </div>

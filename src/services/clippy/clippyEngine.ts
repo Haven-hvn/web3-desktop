@@ -233,7 +233,7 @@ export class ClippyEngine {
 
     this.setState({
       status: "initializing",
-      statusDetail: "Initializing XMTP identity…",
+      statusDetail: "Saying hello…",
       error: null,
     });
 
@@ -284,7 +284,7 @@ export class ClippyEngine {
 
       this.setState({
         status: "connecting_room",
-        statusDetail: "Joining multi-user XMTP room…",
+        statusDetail: "Joining the chat room…",
         myAddress,
         myInboxId,
       });
@@ -498,7 +498,7 @@ export class ClippyEngine {
     if (!this.client || this.destroyed) return;
     const { groupId } = record;
     try {
-      this.setState({ statusDetail: "Syncing XMTP group…" });
+      this.setState({ statusDetail: "Catching up on the room…" });
       const deadline = Date.now() + JOIN_POLL_MAX_MS;
       while (!this.destroyed && (!this.activeGroup || this.activeGroup.id !== groupId)) {
         // Stop polling if a newer group superseded this one
@@ -570,7 +570,7 @@ export class ClippyEngine {
         // Fail open on transient reachability error
       }
 
-      this.setState({ statusDetail: "Creating XMTP room with agent…" });
+      this.setState({ statusDetail: "Setting up the room…" });
       const group = await this.client.conversations.createGroupWithIdentifiers(
         reachable.map((identifier) => ({
           identifier,
@@ -603,7 +603,7 @@ export class ClippyEngine {
       const msg = error instanceof Error ? error.message : String(error);
       this.setState({
         status: "error",
-        statusDetail: "Could not join XMTP room",
+        statusDetail: "Couldn't join the chat room",
         error: msg,
       });
     } finally {
@@ -678,7 +678,7 @@ export class ClippyEngine {
     // Publish initial history immediately so messages arriving on the stream
     // during the settle window append cleanly rather than getting overwritten.
     this.setState({
-      statusDetail: "Finalizing encrypted stream…",
+      statusDetail: "Almost there…",
       groupId: group.id,
       messages: initialMessages,
     });
@@ -764,7 +764,7 @@ export class ClippyEngine {
 
     this.setState({
       status: "ready",
-      statusDetail: "Connected to XMTP",
+      statusDetail: "Connected",
       error: null,
       groupId: group.id,
     });

@@ -34,6 +34,24 @@ interface DesktopContextValue {
 }
 
 const INSTALLED_STORAGE_KEY = "haven-os:installed-apps:v1";
+const ENTERED_STORAGE_KEY = "desktop98:entered:v1";
+
+/** True once this browser has reached the workspace before — returning visitors skip the boot screens. */
+export function hasEnteredBefore(): boolean {
+  try {
+    return localStorage.getItem(ENTERED_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markEntered(): void {
+  try {
+    localStorage.setItem(ENTERED_STORAGE_KEY, "1");
+  } catch {
+    // ignore
+  }
+}
 const DesktopContext = createContext<DesktopContextValue | null>(null);
 
 function useViewport() {
@@ -53,7 +71,7 @@ function useViewport() {
 export function DesktopProvider({ children }: { children: ReactNode }) {
   const { config, wallet, entities } = useHavenKernel();
   const [phase, setPhase] = useState<BootPhase>(() =>
-    config.skipBootScreen ? "workspace" : "boot-menu",
+    config.skipBootScreen || hasEnteredBefore() ? "workspace" : "boot-menu",
   );
 
   const [installedIds, setInstalledIds] = useState<Set<string>>(() => {

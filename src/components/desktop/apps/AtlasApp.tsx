@@ -79,7 +79,7 @@ export default function AtlasApp() {
   return (
     <div className="app-shell">
       <div className="app-header-bar">
-        <strong>🌐 Haven Atlas — Live Public Network Observatory</strong>
+        <strong>🌐 Status — is everything online?</strong>
         <button
           type="button"
           className="w98-button w98-button-sm w98-button-primary"
@@ -87,7 +87,7 @@ export default function AtlasApp() {
           disabled={probing}
           onClick={() => void runProbes()}
         >
-          {probing ? "Probing Networks…" : "🔄 Probe Live RPCs"}
+          {probing ? "Checking…" : "🔄 Check again"}
         </button>
       </div>
 
@@ -100,21 +100,21 @@ export default function AtlasApp() {
           }}
         >
           <div className="w98-panel" style={{ padding: 10 }}>
-            <div style={{ fontSize: 11, opacity: 0.75 }}>Arkiv L3 ({config.arkivNetworkName})</div>
+            <div style={{ fontSize: 11, opacity: 0.75 }}>Shared file shelf</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }}>
               {arkiv?.online ? `🟢 #${arkiv.blockNumber?.toLocaleString()}` : arkiv ? "🔴 Offline" : "…"}
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
               {arkiv?.online
-                ? `${arkiv.entityCount?.toLocaleString()} total entities · ${arkiv.rttMs}ms`
+                ? `${arkiv.entityCount?.toLocaleString()} files listed`
                 : arkiv?.error ?? "Probing…"}
             </div>
           </div>
 
           <div className="w98-panel" style={{ padding: 10 }}>
-            <div style={{ fontSize: 11, opacity: 0.75 }}>ICP Haven-AOL VetKD</div>
+            <div style={{ fontSize: 11, opacity: 0.75 }}>Unlock helper</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }}>
-              {aol?.online ? `🟢 Epoch #${aol.canisterEpoch}` : aol ? "🟡 Unreachable" : "…"}
+              {aol?.online ? `🟢 Online` : aol ? "🟡 Unreachable" : "…"}
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
               {config.havenAolCanisterId} · {aol ? `${aol.rttMs}ms` : ""}
@@ -122,38 +122,38 @@ export default function AtlasApp() {
           </div>
 
           <div className="w98-panel" style={{ padding: 10 }}>
-            <div style={{ fontSize: 11, opacity: 0.75 }}>VetKD 30-Day Epoch Clock</div>
+            <div style={{ fontSize: 11, opacity: 0.75 }}>Unlocks renew in</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }} className="mono">
-              Epoch #{epoch}
+              {daysLeft} day(s)
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              {daysLeft} days until key rotation · {unlockedKeys.length} unlocked
+              current month #{epoch} · {unlockedKeys.length} folder(s) unlocked
             </div>
           </div>
 
           <div className="w98-panel" style={{ padding: 10 }}>
-            <div style={{ fontSize: 11, opacity: 0.75 }}>Bankr Launch Factory (Base)</div>
+            <div style={{ fontSize: 11, opacity: 0.75 }}>Coin launching (Trade app)</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }}>
               {!bankr ? "…" : bankr.state === "open" ? "🟢 OPEN" : bankr.state === "paused" ? "🔴 PAUSED" : bankr.state === "gated" ? "🟡 GATED" : "🔴 Error"}
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              {bankr ? bankr.detail : "Probing…"} · via HavenTrade 99
+              {bankr ? bankr.detail : "Probing…"} · used by the Trade app
             </div>
           </div>
 
           <div className="w98-panel" style={{ padding: 10 }}>
-            <div style={{ fontSize: 11, opacity: 0.75 }}>Indexed Haven Universe</div>
+            <div style={{ fontSize: 11, opacity: 0.75 }}>Files listed here</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }} className="mono">
-              {entities.length} Entities
+              {entities.length} files
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              Across {gates.length} EVM Token Gates
+              in {gates.length} locked folder(s)
             </div>
           </div>
         </div>
 
         <fieldset className="w98-groupbox">
-          <legend>Live Browser Probes — EVM Gate Chains &amp; Filecoin FEVM</legend>
+          <legend>Other networks this desktop talks to</legend>
           <table className="data-table">
             <thead>
               <tr>

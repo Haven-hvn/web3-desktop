@@ -10,15 +10,17 @@ interface StartMenuProps {
 
 function categoryGlyph(category: AppCategory): string {
   switch (category) {
-    case "Haven Core":
+    case "Your Files":
       return "🪐";
-    case "Social & Boards":
+    case "Boards & Chat":
       return "🍀";
-    case "Media & Gaming":
+    case "Music, Video & Games":
       return "🎵";
-    case "Observatory & Tools":
+    case "Money":
+      return "📈";
+    case "Tools":
       return "⚙️";
-    case "Awesome Haven":
+    case "More Ideas":
       return "📦";
     default:
       return "📁";
@@ -28,7 +30,7 @@ function categoryGlyph(category: AppCategory): string {
 export function StartMenu({ onClose }: StartMenuProps) {
   const { apps, windowManager, isInstalled } = useDesktop();
   const { wallet } = useHavenKernel();
-  const [openCategory, setOpenCategory] = useState<AppCategory | null>("Haven Core");
+  const [openCategory, setOpenCategory] = useState<AppCategory | null>("Your Files");
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,8 +49,8 @@ export function StartMenu({ onClose }: StartMenuProps) {
     <div ref={menuRef} className="w98-menu start-menu" role="menu" aria-label="Start Menu">
       <div className="start-menu-sidebar" aria-hidden="true">
         <div className="sideways-text">
-          <strong>Haven OS 98</strong>
-          <small>L7 Web3 Edition</small>
+          <strong>Desktop 98</strong>
+          <small>Files · Boards · Games</small>
         </div>
       </div>
 
@@ -116,7 +118,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
           }}
         >
           <span className="menu-glyph">🪟</span>
-          <span>Tile Fairhaven + Redhaven (Side-by-Side)</span>
+          <span>Two boards side by side</span>
         </button>
 
         <button
@@ -128,7 +130,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
           }}
         >
           <span className="menu-glyph">⚙️</span>
-          <span>Control Panel / Settings</span>
+          <span>Settings</span>
         </button>
 
         <button
@@ -154,7 +156,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
           }}
         >
           <span className="menu-glyph">🏛️</span>
-          <span>About Haven OS 98</span>
+          <span>About</span>
         </button>
 
         <button

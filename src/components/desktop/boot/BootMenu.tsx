@@ -2,18 +2,15 @@ import { useEffect } from "react";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 
-const HAVEN_ASCII = `
- ██╗  ██╗ █████╗ ██╗   ██╗███████╗███╗   ██╗     ██████╗ ███████╗
- ██║  ██║██╔══██╗██║   ██║██╔════╝████╗  ██║    ██╔═══██╗██╔════╝
- ███████║███████║██║   ██║█████╗  ██╔██╗ ██║    ██║   ██║███████╗
- ██╔══██║██╔══██║╚██╗ ██╔╝██╔══╝  ██║╚██╗██║    ██║   ██║╚════██║
- ██║  ██║██║  ██║ ╚████╔╝ ███████╗██║ ╚████║    ╚██████╔╝███████║
- ╚═╝  ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚═╝  ╚═══╝     ╚═════╝ ╚══════╝
+const TITLE_ASCII = `
+┌──────────────────────────────┐
+│         DESKTOP  98          │
+└──────────────────────────────┘
 `;
 
 export function BootMenu() {
   const { setPhase } = useDesktop();
-  const { config, arkivProbe } = useHavenKernel();
+  const { arkivProbe } = useHavenKernel();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,31 +25,30 @@ export function BootMenu() {
   return (
     <div className="boot-menu">
       <pre className="boot-ascii" aria-hidden="true">
-        {HAVEN_ASCII}
+        {TITLE_ASCII}
       </pre>
-      <h1 className="boot-title">Haven OS 98 — Web3 Application Protocol Startup Menu</h1>
+      <h1 className="boot-title">Desktop 98 — Startup Menu</h1>
       <div className="boot-meta">
-        Arkiv L3: {config.arkivNetworkName}{" "}
         {arkivProbe
           ? arkivProbe.online
-            ? `• Block #${arkivProbe.blockNumber?.toLocaleString() ?? "?"} • ${arkivProbe.entityCount?.toLocaleString() ?? "?"} entities (${arkivProbe.rttMs}ms)`
-            : `• Offline (${arkivProbe.error})`
-          : "• Probing…"}
+            ? `Files online: connected ✓ (${arkivProbe.entityCount?.toLocaleString() ?? "?"} files listed)`
+            : "Files online: can't reach the shelf right now — you can still look around"
+          : "Looking for the shared files…"}
         <br />
-        Haven-AOL Canister: {config.havenAolCanisterId} • Storage: Filecoin / IPFS
+        Locked folders open with your wallet. Everything else just opens.
       </div>
       <div className="boot-divider" />
       <button type="button" className="boot-option" onClick={() => setPhase("splash")}>
-        1. Boot Haven OS 98 Desktop (Normal + Wallet Login)
+        1. Start Desktop — connect wallet first
       </button>
       <button type="button" className="boot-option" onClick={() => setPhase("workspace")}>
-        2. Fast Boot Directly to Workspace (Guest Mode)
+        2. Quick start — look around as guest
       </button>
       <button type="button" className="boot-option" onClick={() => setPhase("bsod")}>
-        3. Boot into Arkiv-DOS 0x44…0044 Safe Mode
+        3. Retro corner: visit the old DOS screen
       </button>
       <div className="boot-divider" />
-      <div className="boot-meta">Press 1, 2, 3 or click an option above.</div>
+      <div className="boot-meta">Press 1, 2 or 3 — or click. Next time you&apos;ll land straight on the desktop.</div>
     </div>
   );
 }

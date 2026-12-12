@@ -280,6 +280,25 @@ export function useWindowManager(
 
   const openSideBySide = useCallback(
     (leftAppId: AppId, rightAppId: AppId, launchParams?: WindowLaunchParams) => {
+      // Narrow screens: stack vertically at full width instead of overflowing horizontally.
+      if (viewport.width < 720) {
+        const w = Math.max(280, viewport.width - 16);
+        const totalH = Math.max(320, viewport.height - 72);
+        const halfH = Math.floor((totalH - 8) / 2);
+        openApp(leftAppId, {
+          force: true,
+          newInstance: true,
+          launchParams,
+          geometry: { x: 8, y: 8, width: w, height: halfH },
+        });
+        openApp(rightAppId, {
+          force: true,
+          newInstance: true,
+          launchParams,
+          geometry: { x: 8, y: halfH + 16, width: w, height: halfH },
+        });
+        return;
+      }
       const availW = Math.max(600, viewport.width - 24);
       const availH = Math.max(360, viewport.height - 64);
       const halfW = Math.floor((availW - 12) / 2);

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppDefinition, AppId } from "../../config/apps";
-import { useDesktop } from "../../context/DesktopContext";
+import { hasEnteredBefore, markEntered, useDesktop } from "../../context/DesktopContext";
 import { useHavenKernel } from "../../context/HavenKernelContext";
-import { currentEpochNow } from "../../kernel/protocol";
 import { DesktopIcons } from "./DesktopIcons";
 import { TransferDialog } from "./TransferDialog";
 import { ClippyAssistant } from "./clippy/ClippyAssistant";
@@ -22,11 +21,13 @@ export function Workspace() {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const didAutoOpen = useRef(false);
 
-  // Auto-open the "Apps Over Data" visualizer once on initial workspace load
+  // First visit only: open the friendly welcome. Returning visitors land on a clean desktop.
   useEffect(() => {
     if (!didAutoOpen.current) {
       didAutoOpen.current = true;
-      windowManager.openApp("planet", { centered: true });
+      const firstTime = !hasEnteredBefore();
+      markEntered();
+      if (firstTime) windowManager.openApp("planet", { centered: true });
     }
   }, [windowManager]);
 
@@ -135,14 +136,13 @@ export function Workspace() {
           />
 
           <div className="desktop-watermark mono" aria-hidden="true">
-            <strong>HAVEN OS 98 · L7 APPS OVER DATA</strong>
+            <strong>DESKTOP 98</strong>
             <div>
-              Arkiv ({config.arkivNetworkName}):{" "}
-              {arkivProbe?.online ? `ONLINE #${arkivProbe.blockNumber?.toLocaleString()}` : "PROBING…"}
+              {arkivProbe?.online ? "● Files online" : "○ Connecting to the files…"}
             </div>
             <div>
-              {entities.length} Haven Entities · {gates.length} Token Gates · VetKD Epoch #
-              {currentEpochNow()} ({unlockedKeys.length} keys unlocked)
+              {entities.length} files · {gates.length} locked folders · {unlockedKeys.length}{" "}
+              unlocked by you
             </div>
           </div>
 

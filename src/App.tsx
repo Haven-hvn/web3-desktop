@@ -10,7 +10,7 @@ import { queryClient } from "./lib/reown";
 
 export function App() {
   return (
-    <ErrorBoundary scope="Haven OS 98" fullScreen>
+    <ErrorBoundary scope="Desktop 98" fullScreen>
       <WagmiProvider config={wagmiAdapter.wagmiConfig as Config}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>

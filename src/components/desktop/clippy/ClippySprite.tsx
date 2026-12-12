@@ -21,7 +21,7 @@ export function ClippySprite({
       className={`clippy-sprite clippy-mood-${mood}`}
       onClick={onClick}
       onPointerDown={onPointerDown}
-      title="Clippy — Haven OS XMTP Assistant (drag to move, click to chat)"
+      title="Clippy — drag to move, click to chat"
       aria-label="Toggle Clippy Assistant"
     >
       <svg

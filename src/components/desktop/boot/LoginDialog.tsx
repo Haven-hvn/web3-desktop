@@ -34,10 +34,10 @@ export function LoginDialog() {
   };
 
   return (
-    <div className="login-screen" role="dialog" aria-label="Haven OS Login">
+    <div className="login-screen" role="dialog" aria-label="Welcome">
       <div className="login-window w98-window">
         <div className="w98-title-bar w98-title-bar-active">
-          <span className="w98-title-bar-text">🔑 Welcome to Haven OS 98</span>
+          <span className="w98-title-bar-text">🔑 Welcome to Desktop 98</span>
           <span />
         </div>
         <div className="login-body">
@@ -46,10 +46,11 @@ export function LoginDialog() {
               🏛️
             </span>
             <div>
-              <strong>Sign in with an EVM Wallet (or browse as Guest)</strong>
+              <strong>Connect your wallet — or just look around</strong>
               <div style={{ fontSize: 11, opacity: 0.8, marginTop: 3 }}>
-                One OS session unlocks token gates across Haven Media, Fairhaven, Redhaven, and
-                FeetOnFire using Haven-AOL VetKD ({config.arkivNetworkName} Arkiv).
+                Connecting lets you open locked folders you own everywhere on this desktop —
+                music, boards and games — with one sign per folder. No wallet? Browse as a
+                guest and connect anytime later.
               </div>
             </div>
           </div>
@@ -72,7 +73,7 @@ export function LoginDialog() {
                 ? "Connecting…"
                 : discoveredWallets.length > 0
                   ? `🦊 Connect ${discoveredWallets[0].name}`
-                  : "🦊 Connect EVM Wallet"}
+                  : "🦊 Connect Wallet"}
             </button>
             <button
               type="button"
@@ -84,13 +85,13 @@ export function LoginDialog() {
           </div>
 
           <fieldset className="w98-groupbox">
-            <legend>Or Inspect Token Gates with a Watch-Only Address</legend>
+            <legend>Just peeking — check what an address can open</legend>
             <div style={{ display: "flex", gap: 6 }}>
               <input
                 type="text"
                 className="w98-field mono"
                 style={{ flex: 1 }}
-                placeholder="0x… (check ERC-20/NFT gate balances read-only)"
+                placeholder="Paste an address (0x…) to see what it can open — view only"
                 value={watchInput}
                 onChange={(e) => setWatchInput(e.target.value)}
                 onKeyDown={(e) => {

@@ -37,7 +37,7 @@ export default function MicrostoreApp() {
           type="search"
           className="w98-field"
           style={{ marginLeft: "auto", minWidth: 160 }}
-          placeholder="Search apps or MIME…"
+          placeholder="Search apps…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -45,9 +45,8 @@ export default function MicrostoreApp() {
 
       <div className="app-main" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div className="w98-panel" style={{ padding: 8, fontSize: 11 }}>
-          <strong>Awesome Haven — Many UIs Around One CID:</strong> Install any Haven client onto
-          your desktop. Built apps launch natively inside Haven OS; proposed ecosystem clients open
-          their incubator spec.
+          <strong>App Store:</strong> install any app onto your desktop. Ready-to-use apps open
+          right here; coming-soon ideas open their project page.
         </div>
 
         {results.map((app) => {
@@ -70,21 +69,12 @@ export default function MicrostoreApp() {
                   <strong>{app.name}</strong>
                   <span className="badge">{app.category}</span>
                   {app.status === "built" ? (
-                    <span className="badge badge-ok">BUILT</span>
+                    <span className="badge badge-ok">Ready to use</span>
                   ) : (
-                    <span className="badge badge-warn">PROPOSED</span>
+                    <span className="badge badge-warn">Coming soon</span>
                   )}
                 </div>
                 <div style={{ fontSize: 11, opacity: 0.85, marginTop: 2 }}>{app.description}</div>
-                {app.handles && (
-                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
-                    {app.handles.map((h) => (
-                      <span key={h} className="badge mono">
-                        {h}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
 
               <div style={{ display: "flex", gap: 4, flex: "none" }}>
@@ -111,14 +101,14 @@ export default function MicrostoreApp() {
 
         {results.length === 0 && (
           <div style={{ padding: 20, textAlign: "center", opacity: 0.7 }}>
-            No Haven apps match your filter.
+            No apps match your search.
           </div>
         )}
       </div>
 
       <div className="app-statusbar">
-        <span>{results.length} catalog item(s) seeded from awesome-haven</span>
-        <span>{installedIds.size} installed on Desktop</span>
+        <span>{results.length} app(s)</span>
+        <span>{installedIds.size} on your desktop</span>
       </div>
     </div>
   );

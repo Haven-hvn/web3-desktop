@@ -115,6 +115,7 @@ export function Workspace() {
 
   return (
     <div className="workspace-layout">
+      <h1 className="sr-only">Desktop 98</h1>
       <div className="workspace-desktop-area">
         <div
           ref={workspaceRef}

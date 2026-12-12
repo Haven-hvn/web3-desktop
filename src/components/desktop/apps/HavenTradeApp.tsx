@@ -181,7 +181,7 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
   }, [tab]);
 
   // ---- trade state ------------------------------------------------------------
-  const [tokenInput, setTokenInput] = useState("");
+  const [tokenInput, setTokenInput] = useState(() => win.launchParams?.token ?? "");
   const [facts, setFacts] = useState<PoolFacts | null>(null);
   const [factsBusy, setFactsBusy] = useState(false);
   const [factsError, setFactsError] = useState<string | null>(null);
@@ -261,6 +261,29 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
     [loadToken],
   );
 
+  // ?app=haven-trade&tab=trade&token=0x… — load the linked token once on mount
+  const deepTokenRef = useRef<string | null>(null);
+  useEffect(() => {
+    const t = win.launchParams?.token;
+    if (t && isAddress(t) && deepTokenRef.current !== t) {
+      deepTokenRef.current = t;
+      setTab("trade");
+      void loadToken(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const copyTradeLink = async () => {
+    if (!facts) return;
+    const url = `${window.location.origin}${window.location.pathname}?app=haven-trade&tab=trade&token=${facts.tokenMeta.address}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setTradeLog((prev) => [...prev, `Trade link copied: ${url}`]);
+    } catch {
+      setTradeLog((prev) => [...prev, `Trade link: ${url}`]);
+    }
+  };
+
   // debounced quote
   useEffect(() => {
     if (!facts || !amount.trim()) {
@@ -302,6 +325,9 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
   const [planResult, setPlanResult] = useState<{ plan: LaunchPlan<"base">; sim: SimResult | null; simError: string | null } | null>(null);
   const [launchResult, setLaunchResult] = useState<LaunchResult<"base"> | null>(null);
   const [padBusy, setPadBusy] = useState(false);
+  const [padInfo, setPadInfo] = useState<string | null>(null);
+  const [metaDesc, setMetaDesc] = useState("");
+  const [metaImage, setMetaImage] = useState("");
   const [pasteText, setPasteText] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -434,6 +460,50 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
     } finally {
       setPadBusy(false);
     }
+  };
+
+  const handleCheckPad = async () => {
+    const raw = form.launchpadId.trim();
+    if (!raw) {
+      setPadInfo("No pad id — launches default to Bankr pad 0, which is signer-gated (this SDK cannot sign for it). Register your own pad below, or enter an open pad id (e.g. 1).");
+      return;
+    }
+    try {
+      const id = BigInt(raw);
+      setPadInfo("Reading pad from Base…");
+      const client = createReadLaunchClient(rpcUrl);
+      const pad = await client.contracts().settings.pad(id);
+      const signer = pad.signer;
+      if (pad.paused) {
+        setPadInfo(`Pad #${id.toString()} is PAUSED by its operator — launches will refuse.`);
+      } else if (signer) {
+        setPadInfo(`Pad #${id.toString()} is SIGNER-GATED (signer ${shortAddr(signer)}) — launches need the pad's signature; the SDK cannot sign for third-party pads. Use an OPEN pad or register your own.`);
+      } else {
+        setPadInfo(`Pad #${id.toString()} is OPEN — anyone can launch on it without a signature. Operator ${shortAddr(pad.operator)}.`);
+      }
+    } catch (err) {
+      setPadInfo(tradeErrorMessage(err));
+    }
+  };
+
+  const metadataJson = useMemo(() => {
+    const meta: Record<string, string> = {
+      name: form.name.trim() || "My Coin",
+      symbol: form.symbol.trim().toUpperCase() || "COIN",
+    };
+    if (metaDesc.trim()) meta.description = metaDesc.trim();
+    if (metaImage.trim()) meta.image = metaImage.trim();
+    return JSON.stringify(meta, null, 2);
+  }, [form.name, form.symbol, metaDesc, metaImage]);
+
+  const downloadMetadata = () => {
+    const blob = new Blob([metadataJson], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `metadata-${(form.symbol.trim().toUpperCase() || "coin").toLowerCase()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const [confirmLaunch, setConfirmLaunch] = useState(false);
@@ -868,15 +938,27 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
                 </div>
                 <div className="t99-field">
                   <label>Launchpad ID <span className="t99-hint">(blank = remembered / pad 0)</span></label>
-                  <input className="t99-input" inputMode="numeric" value={form.launchpadId} onChange={(e) => setField("launchpadId")(e.target.value)} placeholder="e.g. 7" />
+                  <div className="t99-row">
+                    <input className="t99-input t99-grow" inputMode="numeric" value={form.launchpadId} onChange={(e) => setField("launchpadId")(e.target.value)} placeholder="e.g. 1" />
+                    <button type="button" className="t99-btn" onClick={() => void handleCheckPad()}>CHECK PAD</button>
+                  </div>
+                  {padInfo && <div className="t99-hint" style={{ fontFamily: "'Courier New', monospace", whiteSpace: "pre-wrap" }}>{padInfo}</div>}
                 </div>
                 <div className="t99-field">
-                  <label>Dev buy <span className="t99-hint">(quote units, blank = none)</span></label>
+                  <label>Dev buy <span className="t99-hint">(quote units — ETH for WETH, dollars for USDC; blank = none)</span></label>
                   <input className="t99-input" inputMode="decimal" value={form.devBuy} onChange={(e) => setField("devBuy")(e.target.value)} placeholder="0.05" />
                 </div>
                 <div className="t99-field">
-                  <label>Curve <span className="t99-hint">(blank = pad template, e.g. degen)</span></label>
-                  <input className="t99-input" value={form.curve} onChange={(e) => setField("curve")(e.target.value)} />
+                  <label>Curve <span className="t99-hint">(blank = pad template)</span></label>
+                  <select className="t99-select" value={form.curve} onChange={(e) => setField("curve")(e.target.value)}>
+                    <option value="">Pad template default</option>
+                    <option value="runner_v1">runner_v1 — standard ($10K→$20K bands)</option>
+                    <option value="degen">degen — starts at $2,500 FDV</option>
+                    <option value="thin_topside">thin_topside — thin topside bands</option>
+                    {form.curve && !["runner_v1", "degen", "thin_topside"].includes(form.curve) && (
+                      <option value={form.curve}>Custom curve: {form.curve}</option>
+                    )}
+                  </select>
                 </div>
                 <div className="t99-field">
                   <label>Start FDV <span className="t99-hint">(quote units — required for unlisted quotes)</span></label>
@@ -889,6 +971,25 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
                 <div className="t99-field">
                   <label>Creator fee SELL %</label>
                   <input className="t99-input" inputMode="decimal" value={form.feeSellPercent} onChange={(e) => setField("feeSellPercent")(e.target.value)} placeholder="1" />
+                </div>
+              </div>
+
+              <div className="t99-panel" style={{ margin: "4px 0 10px", background: "#b8b8b8" }}>
+                <h3>METADATA BUILDER (TOKEN JSON · PIN IT, THEN PASTE THE ipfs:// URI ABOVE)</h3>
+                <div className="t99-grid2">
+                  <div className="t99-field">
+                    <label>Description</label>
+                    <input className="t99-input" value={metaDesc} onChange={(e) => setMetaDesc(e.target.value)} placeholder="What is this coin for?" />
+                  </div>
+                  <div className="t99-field">
+                    <label>Image URI <span className="t99-hint">(ipfs://… or https://…)</span></label>
+                    <input className="t99-input" value={metaImage} onChange={(e) => setMetaImage(e.target.value)} placeholder="ipfs://bafy…" />
+                  </div>
+                </div>
+                <div className="t99-led t99-led-dim" style={{ marginBottom: 8 }}>{metadataJson}</div>
+                <div className="t99-row">
+                  <button type="button" className="t99-btn" onClick={downloadMetadata}>⬇ DOWNLOAD metadata.json</button>
+                  <span className="t99-hint">Pin the image + this JSON via The Haven Bay (IPFS/Filecoin), then set Metadata URI to ipfs://&lt;cid&gt;.</span>
                 </div>
               </div>
 
@@ -962,6 +1063,11 @@ export default function HavenTradeApp({ window: win }: { window: WindowInstance 
                 <button type="button" className="t99-btn navy" disabled={factsBusy} onClick={() => void loadToken(tokenInput)}>
                   {factsBusy ? "LOOKING UP…" : "LOAD TOKEN"}
                 </button>
+                {facts && (
+                  <button type="button" className="t99-btn" onClick={() => void copyTradeLink()}>
+                    🔗 COPY TRADE LINK
+                  </button>
+                )}
               </div>
               {factsError && <div className="t99-msg err">{factsError}</div>}
               {facts && (

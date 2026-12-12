@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -109,6 +110,30 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     },
     [windowManager],
   );
+
+  // Shareable deep links: ?app=haven-trade&tab=trade&token=0x… opens that window
+  // directly (skipping boot theater). System apps (shutdown/wallet/settings) can
+  // never be deep-linked — a URL must not drive power or credential surfaces.
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandledRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const appId = params.get("app");
+    if (!appId || !(appId in APP_CATALOG)) return;
+    const def = APP_CATALOG[appId as AppId];
+    if (def.category === "System" || appId === "wallet" || appId === "settings" || appId === "shutdown") return;
+    deepLinkHandledRef.current = true;
+    const launchParams: WindowLaunchParams = {};
+    for (const k of ["tab", "gateKey", "entityKey", "token"] as const) {
+      const v = params.get(k);
+      if (v) launchParams[k] = v;
+    }
+    if (!installedIds.has(appId)) installApp(appId as AppId);
+    setPhase("workspace");
+    openWith(appId as AppId, launchParams);
+    // Mount-only by design (ref-guarded); installedIds/installApp/openWith are stable enough here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Listen to same-origin / iframe OS bridge messages
   useEffect(() => {

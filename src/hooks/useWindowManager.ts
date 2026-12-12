@@ -12,6 +12,8 @@ export interface WindowLaunchParams {
   gateKey?: string;
   entityKey?: string;
   tab?: string;
+  /** e.g. a token address for HavenTrade deep links (?app=haven-trade&tab=trade&token=0x…) */
+  token?: string;
 }
 
 export interface WindowInstance extends WindowGeometry {

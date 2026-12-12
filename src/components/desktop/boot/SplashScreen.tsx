@@ -29,7 +29,7 @@ export function SplashScreen() {
       <div className="splash-bar" aria-hidden="true">
         <div className="splash-bar-fill" />
       </div>
-      <p className="splash-sub mono" style={{ fontSize: 11 }}>
+      <p className="splash-sub mono" style={{ fontSize: 11 }} role="status">
         {scanStatus} (click anywhere to continue)
       </p>
     </div>

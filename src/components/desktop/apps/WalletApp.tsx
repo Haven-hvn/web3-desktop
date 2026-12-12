@@ -14,6 +14,7 @@ export default function WalletApp() {
     unlockedKeys,
     unlockGate,
     forgetAllKeys,
+    refreshUniverse,
   } = useHavenKernel();
 
   const [watchInput, setWatchInput] = useState("");
@@ -110,7 +111,11 @@ export default function WalletApp() {
               </div>
             </div>
           )}
-          {msg && <div style={{ fontSize: 11, marginTop: 6, color: "var(--theme-info)" }}>{msg}</div>}
+          {msg && (
+            <div role="status" aria-live="polite" style={{ fontSize: 11, marginTop: 6, color: "var(--theme-info)" }}>
+              {msg}
+            </div>
+          )}
         </fieldset>
 
         <fieldset className="w98-groupbox">
@@ -144,6 +149,22 @@ export default function WalletApp() {
               </tr>
             </thead>
             <tbody>
+              {gates.filter((g) => g.gate).length === 0 && (
+                <tr>
+                  <td colSpan={5} style={{ padding: 14, textAlign: "center", opacity: 0.85 }}>
+                    <p style={{ margin: "0 0 8px" }}>
+                      No locked folders found yet — files that need a token will show up here.
+                    </p>
+                    <button
+                      type="button"
+                      className="w98-button w98-button-sm"
+                      onClick={() => void refreshUniverse()}
+                    >
+                      🔄 Refresh file list
+                    </button>
+                  </td>
+                </tr>
+              )}
               {gates
                 .filter((g) => g.gate)
                 .map((g) => {

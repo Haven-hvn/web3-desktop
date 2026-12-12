@@ -364,7 +364,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     setWallet({
       address: clean,
       chainId: 1,
-      walletName: "Watch-Only Address",
+      walletName: "Peek-only address",
       watchOnly: true,
       provider: null,
     });

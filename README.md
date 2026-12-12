@@ -2,14 +2,19 @@
 
 A Windows 98-inspired desktop in the browser. Every app reads the same shared files: browse them, play them, talk about them, share your own, or trade a coin. No account needed to look around; connect a wallet only to open locked folders you own.
 
-## Apps Over Data
+## One shared shelf of files
 
-Every app on the desktop reads the **same public on-chain data** through one shared **Haven OS Kernel**:
+Every app on the desktop reads the **same shared files** — pick a file in My Files and open it in music, on a board, or in a game. Some folders are open to everyone; others are locked for people who hold a chosen token, and unlock (one signature) in every window at once. Files are stored online and fetched when you open them.
 
-- **Metadata & Discovery:** Arkiv OP L3 (`0x44…0044`), defaulting to **Rabdi** (`https://rpc.rabdi.db-chain.testnet.arkiv.network`) and reconfigurable at runtime via **Control Panel**.
-- **Access Control:** Any EVM L1/L2 token or NFT gate (Ethereum, Base, Arbitrum, Optimism, Sepolia) verified by the **Haven-AOL ICP canister** (`3gzy3-kaaaa-aaaan-q6y6q-cai`).
-- **Shared OS VetKD Keyring:** Sign EIP-712 `GateRequestV3` **once per gate per 30-day epoch** — unlocked keys are immediately shared across every open window on the desktop.
+<details>
+<summary>Technical details (for the curious)</summary>
+
+- **Metadata & Discovery:** Arkiv OP L3 (`0x44…0044`), defaulting to **Rabdi** (`https://rpc.rabdi.db-chain.testnet.arkiv.network`) and reconfigurable at runtime via **Settings**.
+- **Access Control:** Any EVM L1/L2 token or NFT gate (Ethereum, Base, Arbitrum, Optimism, Sepolia) verified by the ICP canister (`3gzy3-kaaaa-aaaan-q6y6q-cai`).
+- **Shared unlock keyring:** Sign EIP-712 `GateRequestV3` **once per gate per 30-day epoch** — unlocked keys are immediately shared across every open window on the desktop.
 - **Encrypted Media Storage:** Filecoin Onchain Cloud (`piece` CommP) & IPFS (`fcid`).
+
+</details>
 
 ## Included Desktop Apps
 
@@ -26,7 +31,7 @@ Every app on the desktop reads the **same public on-chain data** through one sha
 - **🔑 Wallet (`wallet`)** — Connect a wallet (or peek at an address) so locked folders you own can open; one signature per folder.
 - **📈 Trade (`haven-trade`)** — Retro trading desk: unlock a coin file, review the plan and costs, then launch on Bankr (Base) or trade via Uniswap. Always review before signing.
 
-The list above is the headline set (6 native + 5 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 22 catalog entries in total.
+The list above is the headline set (6 native + 6 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 23 catalog entries in total.
 
 ## Clippy Widget & Rooms
 
@@ -34,7 +39,7 @@ The Clippy widget is the room quick-entry/status surface for the forthcoming nat
 
 ## Shared Cache Bridge (`haven-os:v1`)
 
-Embedded `*.pinme.dev` iframe apps (`haven-tunes`, `haven-bay`, `fairhaven`, `redhaven`, `feetonfire`) communicate with the desktop over `window.postMessage` on channel `haven-os:v1`.
+Embedded `*.pinme.dev` iframe apps (`haven-tunes`, `haven-bay`, `fairhaven`, `redhaven`, `feetonfire`, `haven-trade`) communicate with the desktop over `window.postMessage` on channel `haven-os:v1`.
 
 Bridge hardening (Slice 2): the origin allowlist is exact-host only (same-origin plus the listed app hosts; no `*.pinme.dev` suffix matching, and localhost only in dev builds with `VITE_HAVEN_ALLOW_LOCALHOST_BRIDGE=true`). Apps must complete `hello` before any request is dispatched. Key/wallet methods (`haven_getGateKey`, `haven_unlockGate`, wallet signing/RPC forwarding) are limited to the listed app hosts after `hello`. Embedded iframes are sandboxed per app (see `AppContent.tsx`).
 

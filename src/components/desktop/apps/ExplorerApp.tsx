@@ -522,6 +522,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                               type="button"
                               className="w98-button w98-button-sm"
                               title={`Open in ${APP_CATALOG[appId].name}`}
+                              aria-label={`Open in ${APP_CATALOG[appId].name}`}
                               onClick={(ev) => {
                                 ev.stopPropagation();
                                 openWith(appId, {

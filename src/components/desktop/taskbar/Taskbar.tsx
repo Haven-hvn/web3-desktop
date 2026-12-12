@@ -96,6 +96,7 @@ export function Taskbar({
           type="button"
           className="tray-button"
           title={`Files online: ${arkivProbe?.online ? "connected" : "connecting…"} — open Status`}
+          aria-label="Network status"
           onClick={() => onOpenApp("atlas")}
         >
           <span>{arkivProbe?.online ? "🟢" : "🟡"}</span>
@@ -106,6 +107,7 @@ export function Taskbar({
           type="button"
           className="tray-button"
           title={`Wallet — ${unlockedKeys.length} folder(s) unlocked` }
+          aria-label="Wallet"
           onClick={() => onOpenApp("wallet")}
         >
           <span>🔑</span>
@@ -132,6 +134,7 @@ export function Taskbar({
           type="button"
           className="tray-button"
           title="Settings"
+          aria-label="Settings"
           onClick={() => onOpenApp("settings")}
         >
           ⚙️
@@ -141,6 +144,7 @@ export function Taskbar({
           type="button"
           className="tray-button"
           title={`Switch Theme (Current: ${theme.name})`}
+          aria-label="Switch theme"
           onClick={cycleTheme}
         >
           🎨

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDesktop } from "../../../context/DesktopContext";
+import { hasEnteredBefore, useDesktop } from "../../../context/DesktopContext";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
 
 type Choice = "shutdown" | "restart" | "dos";
@@ -11,7 +11,7 @@ export default function ShutdownApp({ window: win }: { window: WindowInstance })
   const confirm = () => {
     windowManager.closeWindow(win.id);
     if (choice === "shutdown") setPhase("shutdown");
-    else if (choice === "restart") setPhase("boot-menu");
+    else if (choice === "restart") setPhase(hasEnteredBefore() ? "workspace" : "boot-menu");
     else setPhase("bsod");
   };
 

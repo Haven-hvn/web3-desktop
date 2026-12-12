@@ -55,6 +55,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const [filterValue, setFilterValue] = useState<string>(win.launchParams?.gateKey ?? "");
   const [authorScope, setAuthorScope] = useState<AuthorScope>("all");
   const [search, setSearch] = useState("");
+  const [sortMode, setSortMode] = useState<"newest" | "oldest" | "name">("newest");
   const [selectedKey, setSelectedKey] = useState<string | null>(
     win.launchParams?.entityKey ?? null,
   );
@@ -122,8 +123,12 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           (e.board?.toLowerCase().includes(q) ?? false),
       );
     }
-    return list;
-  }, [entities, filterKind, filterValue, authorScope, myAddrLower, search]);
+    const sorted = [...list];
+    if (sortMode === "oldest") sorted.sort((a, b) => a.createdAt - b.createdAt);
+    else if (sortMode === "name") sorted.sort((a, b) => a.title.localeCompare(b.title));
+    else sorted.sort((a, b) => b.createdAt - a.createdAt);
+    return sorted;
+  }, [entities, filterKind, filterValue, authorScope, myAddrLower, search, sortMode]);
 
   const selectedEntity: HavenEntity | null =
     filtered.find((e) => e.key === selectedKey) ?? filtered[0] ?? null;
@@ -229,6 +234,19 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
+          Sort
+          <select
+            className="w98-field"
+            value={sortMode}
+            onChange={(e) => setSortMode(e.target.value as "newest" | "oldest" | "name")}
+            aria-label="Sort files"
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
       </div>
 
       <div className="app-split">

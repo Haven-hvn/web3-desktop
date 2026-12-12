@@ -1,4 +1,4 @@
-import { useDesktop } from "../../../context/DesktopContext";
+import { hasEnteredBefore, useDesktop } from "../../../context/DesktopContext";
 
 export function ShutdownScreen() {
   const { setPhase } = useDesktop();
@@ -11,7 +11,7 @@ export function ShutdownScreen() {
           Your files live on the shared shelf — they'll be here when you come back.
         </div>
         <div style={{ marginTop: 28 }}>
-          <button type="button" className="w98-button" onClick={() => setPhase("boot-menu")}>
+          <button type="button" className="w98-button" onClick={() => setPhase(hasEnteredBefore() ? "workspace" : "boot-menu")}>
             Restart Desktop 98
           </button>
         </div>

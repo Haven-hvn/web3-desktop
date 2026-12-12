@@ -1,4 +1,11 @@
-import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import type { AppDefinition } from "../../config/apps";
 
 interface DesktopIconsProps {
@@ -25,6 +32,31 @@ export const DesktopIcons = memo(function DesktopIcons({
   const lastPointerType = useRef<string>("");
   const [menu, setMenu] = useState<{ app: AppDefinition; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const onMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab") {
+      setMenu(null);
+      return;
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      document.getElementById(`icon-${menu?.app.id}`)?.focus();
+      setMenu(null);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
+    );
+    if (!items.length) return;
+    e.preventDefault();
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === "ArrowDown"
+        ? items[(idx + 1) % items.length]
+        : items[(idx - 1 + items.length) % items.length];
+    next?.focus();
+  };
 
   useEffect(() => {
     if (!menu) return;
@@ -103,6 +135,7 @@ export const DesktopIcons = memo(function DesktopIcons({
           className="w98-menu"
           role="menu"
           aria-label={menu.app.name}
+          onKeyDown={onMenuKeyDown}
           style={{
             position: "fixed",
             left: menu.x,

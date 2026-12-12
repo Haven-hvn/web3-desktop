@@ -91,6 +91,31 @@ export function Workspace() {
     }
   };
 
+  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab") {
+      setCtxMenu(null);
+      return;
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setCtxMenu(null);
+      workspaceRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
+    );
+    if (!items.length) return;
+    e.preventDefault();
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === "ArrowDown"
+        ? items[(idx + 1) % items.length]
+        : items[(idx - 1 + items.length) % items.length];
+    next?.focus();
+  };
+
   const onDesktopPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!marquee) return;
     const rect = workspaceRef.current?.getBoundingClientRect();
@@ -145,6 +170,7 @@ export function Workspace() {
           ref={workspaceRef}
           className="workspace-desktop"
           data-desktop="true"
+          tabIndex={-1}
           onPointerDown={onDesktopPointerDown}
           onPointerMove={onDesktopPointerMove}
           onPointerUp={onDesktopPointerUp}
@@ -215,6 +241,7 @@ export function Workspace() {
               className="w98-menu"
               role="menu"
               aria-label="Desktop menu"
+              onKeyDown={onMenuKeyDown}
               style={{
                 position: "absolute",
                 left: ctxMenu.x,

@@ -287,7 +287,10 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                 <p>
                   <strong>Hmm, I couldn't connect to the chat room.</strong>
                 </p>
-                <p className="mono">{engineState.error}</p>
+                <details>
+                  <summary style={{ cursor: "pointer", fontSize: 11 }}>Details</summary>
+                  <p className="mono">{engineState.error}</p>
+                </details>
                 <button
                   type="button"
                   className="w98-button"

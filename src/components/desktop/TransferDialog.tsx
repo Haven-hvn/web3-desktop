@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useHavenKernel, type ActiveTransfer } from "../../context/HavenKernelContext";
+import { APP_CATALOG, type AppId } from "../../config/apps";
 import { formatBytes } from "../../kernel/protocol";
 
 function formatEta(loaded?: number, total?: number, rate?: number): string {
@@ -255,7 +256,9 @@ export function TransferDialog() {
         <div className="transfer-meta">
           <div className="transfer-filename" title={primary.label}>
             <strong>{primary.label}</strong>
-            {primary.appId && <span className="badge mono">{primary.appId}</span>}
+            {primary.appId && APP_CATALOG[primary.appId as AppId] && (
+              <span className="badge">{APP_CATALOG[primary.appId as AppId].name}</span>
+            )}
           </div>
           <div className="transfer-route">
             From &lsquo;{fromLabel}&rsquo; to &lsquo;{toLabel}&rsquo;
@@ -305,6 +308,7 @@ export function TransferDialog() {
                     style={{ padding: "0 4px", minWidth: 0 }}
                     onClick={() => dismissTransfer(t.id)}
                     title="Dismiss"
+                    aria-label={`Dismiss ${t.label}`}
                   >
                     ✕
                   </button>

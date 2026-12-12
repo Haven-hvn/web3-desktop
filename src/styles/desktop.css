@@ -322,6 +322,11 @@
   gap: 3px;
 }
 
+.tray-button:focus-visible {
+  outline: 1px dotted var(--theme-focus-ring);
+  outline-offset: -2px;
+}
+
 .start-menu {
   position: fixed;
   bottom: var(--taskbar-height);

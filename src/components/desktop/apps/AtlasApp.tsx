@@ -22,6 +22,7 @@ export default function AtlasApp() {
     error?: string;
   } | null>(null);
   const [probing, setProbing] = useState(false);
+  const [bankr, setBankr] = useState<{ state: "open" | "paused" | "gated" | "error"; detail: string } | null>(null);
 
   const runProbes = useCallback(async () => {
     setProbing(true);
@@ -34,6 +35,21 @@ export default function AtlasApp() {
       setArkiv(arkivRes);
       setChains(chainRes);
       setAol(aolRes);
+      // Bankr launch factory (Base) — powers HavenTrade 99. Lazy import keeps
+      // the launch SDK out of Atlas's own chunk until probed.
+      try {
+        const { createReadLaunchClient, loadBaseRpc } = await import("../../services/trade99/clients");
+        const st = await createReadLaunchClient(loadBaseRpc()).status();
+        setBankr(
+          st.paused
+            ? { state: "paused", detail: "factory paused — launches refuse" }
+            : st.gated
+              ? { state: "gated", detail: "only Bankr pad 0 may launch" }
+              : { state: "open", detail: "open pads accepting launches" },
+        );
+      } catch (err) {
+        setBankr({ state: "error", detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 60) : String(err) });
+      }
     } finally {
       setProbing(false);
     }
@@ -98,6 +114,16 @@ export default function AtlasApp() {
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
               {daysLeft} days until key rotation · {unlockedKeys.length} unlocked
+            </div>
+          </div>
+
+          <div className="w98-panel" style={{ padding: 10 }}>
+            <div style={{ fontSize: 11, opacity: 0.75 }}>Bankr Launch Factory (Base)</div>
+            <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }}>
+              {!bankr ? "…" : bankr.state === "open" ? "🟢 OPEN" : bankr.state === "paused" ? "🔴 PAUSED" : bankr.state === "gated" ? "🟡 GATED" : "🔴 Error"}
+            </div>
+            <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
+              {bankr ? bankr.detail : "Probing…"} · via HavenTrade 99
             </div>
           </div>
 

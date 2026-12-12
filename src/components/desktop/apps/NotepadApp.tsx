@@ -30,10 +30,21 @@ export default function NotepadApp() {
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-label="Notepad text"
+        autoFocus
       />
       <div className="app-statusbar">
-        <span>Saved locally</span>
-        <span className="mono">{text.length} chars</span>
+        <span>Saved on this device</span>
+        <span className="mono">{text.length} characters</span>
+        <button
+          type="button"
+          className="w98-button w98-button-sm"
+          disabled={text.length === 0}
+          onClick={() => {
+            if (window.confirm("Start a new note? The current text will be cleared.")) setText("");
+          }}
+        >
+          New note
+        </button>
       </div>
     </div>
   );

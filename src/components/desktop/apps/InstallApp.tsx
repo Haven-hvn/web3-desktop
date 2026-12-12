@@ -5,7 +5,16 @@ import type { WindowInstance } from "../../../hooks/useWindowManager";
 export default function InstallApp({ window: win }: { window: WindowInstance }) {
   const { installApp, windowManager } = useDesktop();
   const target = win.installTarget ? APP_CATALOG[win.installTarget] : null;
-  if (!target) return null;
+  if (!target) {
+    return (
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 16, textAlign: "center" }}>
+        <p style={{ margin: 0 }}>Hmm — nothing was picked to install.</p>
+        <button type="button" className="w98-button" onClick={() => windowManager.closeWindow(win.id)}>
+          Close
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div

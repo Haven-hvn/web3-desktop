@@ -147,6 +147,8 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       if (v) launchParams[k] = v;
     }
     if (!installedIds.has(appId)) installApp(appId as AppId);
+    // A deep link is an intentional arrival — don't also dump the welcome window on top.
+    markEntered();
     setPhase("workspace");
     openWith(appId as AppId, launchParams);
     // Mount-only by design (ref-guarded); installedIds/installApp/openWith are stable enough here.

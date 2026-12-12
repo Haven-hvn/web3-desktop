@@ -173,7 +173,7 @@ export function Taskbar({
           </svg>
         </button>
 
-        <time className="mono">{clock}</time>
+        <time className="mono" title={new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" })}>{clock}</time>
       </div>
     </div>
   );

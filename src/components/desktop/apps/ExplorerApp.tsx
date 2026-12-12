@@ -593,6 +593,30 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                       No app here can open this kind of file yet.
                     </span>
                   )}
+                  <button
+                    type="button"
+                    className="w98-button w98-button-sm"
+                    onClick={async () => {
+                      const compatible = getCompatibleApps(selectedEntity).filter((a) => a !== "explorer");
+                      const targetAppId = compatible[0] ?? "explorer";
+                      const url = new URL(window.location.href);
+                      url.search = "";
+                      url.searchParams.set("app", targetAppId);
+                      url.searchParams.set("entityKey", selectedEntity.key);
+                      if (selectedEntity.gateKey) url.searchParams.set("gateKey", selectedEntity.gateKey);
+                      if (targetAppId === "haven-trade") url.searchParams.set("tab", "mint");
+                      try {
+                        await navigator.clipboard.writeText(url.toString());
+                        setActionMsg(
+                          `Link copied — it opens this file in ${APP_CATALOG[targetAppId].name}.`,
+                        );
+                      } catch {
+                        setActionMsg("Couldn't copy the link automatically.");
+                      }
+                    }}
+                  >
+                    🔗 Copy link
+                  </button>
                   {getCompatibleApps(selectedEntity)
                     .filter((a) => a !== "explorer")
                     .map((appId) => (
@@ -631,7 +655,9 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 </div>
               </details>
               {actionMsg && (
-                <div style={{ fontSize: 11, marginTop: 4, color: "var(--theme-info)" }}>{actionMsg}</div>
+                <div role="status" aria-live="polite" style={{ fontSize: 11, marginTop: 4, color: "var(--theme-info)" }}>
+                  {actionMsg}
+                </div>
               )}
             </div>
           )}

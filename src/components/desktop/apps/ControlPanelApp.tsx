@@ -271,8 +271,8 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
             <fieldset className="w98-groupbox">
               <legend>Shared file list</legend>
               <div style={{ fontSize: 12, marginBottom: 8 }}>
-                Currently listed: <strong>{entities.length}</strong> files (shared with
-                embedded apps via <code>haven_getEntities</code>) · Active wallet:{" "}
+                Currently listed: <strong>{entities.length}</strong> files (the embedded apps
+                share this same list) · Wallet:{" "}
                 <strong className="mono">{wallet.address ?? "Guest"}</strong>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -288,7 +288,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   className="w98-button"
                   onClick={clearLocalArkivCache}
                 >
-                  🗑️ Clear Cached Entities
+                  🗑️ Clear saved file list
                 </button>
               </div>
             </fieldset>
@@ -296,10 +296,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
             <fieldset className="w98-groupbox">
               <legend>Files saved on this device</legend>
               <div style={{ fontSize: 12, marginBottom: 8 }}>
-                Cached files: <strong>{mediaCacheStats.count}</strong> · Using{" "}
+                Saved files: <strong>{mediaCacheStats.count}</strong> · Using{" "}
                 <strong className="mono">{formatBytes(mediaCacheStats.totalBytes)}</strong> of{" "}
-                <strong className="mono">{formatBytes(mediaCacheStats.maxBytes)}</strong> LRU budget
-                (shared across embedded apps via <code>haven_mediaCache*</code>).
+                <strong className="mono">{formatBytes(mediaCacheStats.maxBytes)}</strong> space
+                limit (shared with the embedded apps, oldest files drop off first).
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 <button
@@ -307,14 +307,14 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   className="w98-button"
                   onClick={() => void refreshMediaCacheStats()}
                 >
-                  🔄 Refresh Usage
+                  🔄 Refresh counts
                 </button>
                 <button
                   type="button"
                   className="w98-button"
                   onClick={() => void clearLocalMediaCache()}
                 >
-                  🗑️ Clear Media Cache
+                  🗑️ Clear saved files
                 </button>
               </div>
             </fieldset>
@@ -337,6 +337,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   ["fairhaven", "🍀 Imageboard"],
                   ["redhaven", "👽 Forums"],
                   ["feetonfire", "🔥 Dance Game"],
+                  ["haven-trade", "📈 Trade"],
                 ] as const
               ).map(([key, label]) => (
                 <div

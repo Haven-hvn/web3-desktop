@@ -4,7 +4,7 @@ import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { useTheme } from "../../../context/ThemeProvider";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
 import { probeArkiv } from "../../../kernel/arkiv";
-import { ARKIV_PRESETS } from "../../../kernel/config";
+import { ARKIV_PRESETS, DEFAULT_CONFIG } from "../../../kernel/config";
 import { formatBytes, shortAddress } from "../../../kernel/protocol";
 
 type SettingsTab = "networks" | "keyring" | "mounts" | "clippy" | "appearance";
@@ -348,6 +348,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   <input
                     className="w98-field mono"
                     style={{ flex: 1, minWidth: 200 }}
+                    aria-label={`Where ${label} loads from`}
                     value={draft.appMounts[key].url}
                     onChange={(e) => setMountUrl(key, e.target.value)}
                   />
@@ -414,8 +415,9 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </label>
 
               <div className="form-row">
-                <label>Chat network:</label>
+                <label htmlFor="cfg-clippy-env">Chat network:</label>
                 <select
+                  id="cfg-clippy-env"
                   className="w98-input"
                   value={draft.clippyXmtpEnv}
                   onChange={(e) =>
@@ -431,8 +433,9 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </div>
 
               <div className="form-row">
-                <label>Chat room address:</label>
+                <label htmlFor="cfg-clippy-room">Chat room address:</label>
                 <input
+                  id="cfg-clippy-room"
                   type="text"
                   className="w98-input mono"
                   value={draft.clippyRoomUrl}
@@ -441,8 +444,9 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </div>
 
               <div className="form-row">
-                <label>Helper bot address (advanced):</label>
+                <label htmlFor="cfg-clippy-agent">Helper bot address (advanced):</label>
                 <input
+                  id="cfg-clippy-agent"
                   type="text"
                   className="w98-input mono"
                   value={draft.clippyAgentAddress}
@@ -451,8 +455,9 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               </div>
 
               <div className="form-row">
-                <label>Presence helpers (comma-separated):</label>
+                <label htmlFor="cfg-clippy-relays">Presence helpers (comma-separated):</label>
                 <input
+                  id="cfg-clippy-relays"
                   type="text"
                   className="w98-input mono"
                   value={draft.clippyGunRelays}
@@ -465,14 +470,19 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
       </div>
 
       <div className="app-statusbar">
-        <span>{savedMsg ?? `File shelf: ${config.arkivNetworkName}`}</span>
+        <span role="status" aria-live="polite">
+          {savedMsg ?? `File shelf: ${config.arkivNetworkName}`}
+        </span>
         <div style={{ display: "flex", gap: 6 }}>
           <button
             type="button"
             className="w98-button w98-button-sm"
             onClick={() => {
+              if (!window.confirm("Reset all settings to their defaults?")) return;
               resetConfig();
-              setDraft(config);
+              setDraft(DEFAULT_CONFIG);
+              setSavedMsg("Settings reset to defaults.");
+              window.setTimeout(() => setSavedMsg(null), 3000);
             }}
           >
             Reset Defaults

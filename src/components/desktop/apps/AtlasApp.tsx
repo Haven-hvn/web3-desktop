@@ -38,7 +38,7 @@ export default function AtlasApp() {
       // Bankr launch factory (Base) — powers HavenTrade 99. Lazy import keeps
       // the launch SDK out of Atlas's own chunk until probed.
       try {
-        const { createReadLaunchClient, loadBaseRpc } = await import("../../services/trade99/clients");
+        const { createReadLaunchClient, loadBaseRpc } = await import("../../../services/trade99/clients");
         const st = await createReadLaunchClient(loadBaseRpc()).status();
         setBankr(
           st.paused

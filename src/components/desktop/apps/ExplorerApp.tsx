@@ -34,6 +34,16 @@ function isMineFromEntity(entity: HavenEntity, myAddrLower: string | null): stri
   return myAddrLower && entity.owner.toLowerCase() === myAddrLower ? "you" : shortAddress(entity.owner);
 }
 
+/** Plain kind name for a file group, for the inspector line. */
+function plainKind(grp: string): string {
+  if (grp.includes("audio")) return "song";
+  if (grp.includes("video")) return "video";
+  if (grp.includes("image")) return "picture";
+  if (grp.includes("board")) return "post";
+  if (grp.includes("dance") || grp.includes("game")) return "dance pack";
+  return "file";
+}
+
 export default function ExplorerApp({ window: win }: { window: WindowInstance }) {
   const { openWith, windowManager } = useDesktop();
   const {
@@ -646,14 +656,14 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
               <details style={{ marginTop: 6 }}>
                 <summary style={{ cursor: "pointer", fontSize: 11, opacity: 0.8 }}>File details</summary>
                 <div className="mono" style={{ fontSize: 11, marginTop: 4, display: "flex", gap: 10, flexWrap: "wrap", opacity: 0.85 }}>
-                  <span>kind: {selectedEntity.grp}</span>
+                  <span>kind: {plainKind(selectedEntity.grp)}</span>
                   <span>format: {selectedEntity.mimeType}</span>
                   <span>id: {shortKey(selectedEntity.key)}</span>
                   {selectedEntity.media?.piece && <span>stored file: {selectedEntity.media.piece.slice(0, 22)}…</span>}
                   {selectedEntity.media?.fcid && <span>stored file: {selectedEntity.media.fcid.slice(0, 22)}…</span>}
                   {selectedEntity.hasAttestation && (
                     <span>
-                      member-checked: {selectedEntity.attestation?.isMerkle ? "Merkle-V2" : "v1"}
+                      member-checked ✓
                       {selectedEntity.attestation?.balance ? ` (balance ${selectedEntity.attestation.balance})` : ""}
                     </span>
                   )}

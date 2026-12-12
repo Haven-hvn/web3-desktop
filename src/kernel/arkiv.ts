@@ -71,7 +71,7 @@ async function boundedFetch(
     if (res.status === 429) {
       cooldownUntil = Date.now() + COOLDOWN_MS;
       throw new Error(
-        "Arkiv RPC rate-limited (429). Wait 30s or add a free API key in Control Panel → Networks.",
+        "The file shelf is busy right now (rate limit). Wait 30 seconds, or add a free access key in Settings → File Shelf.",
       );
     }
     return res;

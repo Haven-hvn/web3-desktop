@@ -61,7 +61,7 @@ export async function connectEip1193Wallet(
 ): Promise<{ address: string; chainId: number }> {
   const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
   if (!accounts || accounts.length === 0) {
-    throw new Error("No accounts returned by wallet");
+    throw new Error("Your wallet didn't share an account — try connecting again.");
   }
   const chainHex = (await provider.request({ method: "eth_chainId" })) as string;
   return {
@@ -81,7 +81,7 @@ export async function signEip712TypedData(
     params: [address, serialized],
   });
   if (typeof sig !== "string") {
-    throw new Error("Wallet returned invalid signature");
+    throw new Error("Your wallet returned an invalid signature — try again.");
   }
   return sig;
 }
@@ -92,7 +92,7 @@ function getPublicClient(chainId: number) {
   let client = publicClients.get(chainId);
   if (!client) {
     const info = CHAINS[chainId];
-    if (!info) throw new Error(`Unsupported EVM chain id ${chainId}`);
+    if (!info) throw new Error(`This wallet is on an unsupported network (${chainId}).`);
     client = createPublicClient({
       transport: http(info.rpcUrl, { retryCount: 1, timeout: 8000 }),
     });

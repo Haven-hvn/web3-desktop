@@ -348,14 +348,14 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connectWallet = useCallback(async () => {
-    if (!modal) throw new Error("WalletConnect is not configured (set VITE_WALLETCONNECT_PROJECT_ID).");
+    if (!modal) throw new Error("Wallet connection isn't available here right now — paste an address to peek instead.");
     await modal.open();
   }, []);
 
   const setWatchAddress = useCallback((address: string) => {
     const clean = address.trim();
     if (!/^0x[0-9a-fA-F]{40}$/.test(clean)) {
-      throw new Error("Enter a valid 0x EVM address (42 characters)");
+      throw new Error("That doesn't look like an address — it should start with 0x and be 42 characters.");
     }
     setWallet({
       address: clean,
@@ -388,7 +388,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       if (existing) return existing;
       if (!wallet.address || !wallet.provider || wallet.watchOnly) {
         throw new Error(
-          "Connect a real EVM wallet (MetaMask, Rabby, etc.) to sign the gasless EIP-712 GateRequestV3.",
+          "Connect a wallet that can sign (MetaMask, Rabby, etc.) — unlocking takes one signature and costs no gas.",
         );
       }
       const keyId = epochKeyringId(gate, epoch ?? gate.epoch ?? currentEpochNow());

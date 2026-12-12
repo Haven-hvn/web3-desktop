@@ -294,7 +294,7 @@ export class HavenOsBridgeHost {
       CAPABILITY_GATED_METHODS.has(method) &&
       !(origin && isStaticBridgeOrigin(origin))
     ) {
-      throw new Error("Haven OS bridge: this method is not available to this app.");
+      throw new Error("That action is not available to this app.");
     }
     const w = this.deps.getWallet();
 
@@ -552,7 +552,7 @@ export class HavenOsBridgeHost {
       method === "net_version"
     ) {
       if (!w.provider) {
-        throw new Error("Haven OS wallet is not connected (or is in watch-only mode).");
+        throw new Error("Connect a wallet on the desktop first — view-only mode can't unlock files.");
       }
       const res = await w.provider.request({
         method,
@@ -561,6 +561,6 @@ export class HavenOsBridgeHost {
       return { result: res };
     }
 
-    throw new Error(`Unsupported Haven OS bridge method: ${method}`);
+    throw new Error(`Unsupported desktop bridge method: ${method}`);
   }
 }

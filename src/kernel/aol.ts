@@ -252,9 +252,9 @@ export async function unlockGateEpochV3(args: {
     const errVal = result.err[errTag];
     if (errTag === "InsufficientBalance" && errVal && typeof errVal === "object") {
       const b = errVal as { required?: bigint; actual?: bigint };
-      throw new Error(`Insufficient balance: need ${b.required?.toString()}, wallet has ${b.actual?.toString()}`);
+      throw new Error(`This wallet doesn't hold enough yet — the folder needs ${b.required?.toString()}, you have ${b.actual?.toString()}.`);
     }
-    throw new Error(`Haven-AOL rejected unlock (${errTag}): ${String(errVal ?? "")}`);
+    throw new Error(`Couldn't unlock this folder (${errTag})${errVal ? `: ${String(errVal)}` : ""}`);
   }
 
   const encKeyBytes = new Uint8Array(result.ok.encrypted_key);
@@ -289,7 +289,7 @@ export async function unlockGateEpochV3(args: {
 export function unwrapAesKeyFromGateJson(gateJson: string, vetKey: VetKey): Uint8Array {
   const parsed = JSON.parse(gateJson) as { encryptedAesKey?: string };
   if (!parsed.encryptedAesKey) {
-    throw new Error("Gate JSON missing encryptedAesKey");
+    throw new Error("This locked file is missing its key.");
   }
   const ctBytes = base64ToBytes(parsed.encryptedAesKey);
   const ibeCt = IbeCiphertext.deserialize(ctBytes);
@@ -308,7 +308,7 @@ export async function openFramedAesGcm(sealedBytes: Uint8Array, rawAesKey: Uint8
 export async function decryptEntityText(entity: HavenEntity, vetKey: VetKey): Promise<string> {
   if (entity.clearText) return entity.clearText;
   if (!entity.sealedTextB64 || !entity.gateJson) {
-    throw new Error("Entity has no sealed text or gate JSON");
+    throw new Error("This file has nothing locked inside it.");
   }
   const aesKey = unwrapAesKeyFromGateJson(entity.gateJson, vetKey);
   const sealedBytes = base64ToBytes(entity.sealedTextB64);
@@ -351,10 +351,10 @@ export async function fetchAndDecryptEntityMedia(
   }
 
   if (!entity.media?.piece) {
-    throw new Error("Entity has no Filecoin piece or IPFS CID");
+    throw new Error("This file has no stored copy attached yet.");
   }
   if (!entity.gateJson || !vetKey) {
-    throw new Error("Unlock this gate's 30-day epoch key first to decrypt sealed Filecoin media");
+    throw new Error("Unlock this folder once first to open its locked files.");
   }
 
   const piece = entity.media.piece;
@@ -412,7 +412,7 @@ export async function fetchAndDecryptEntityMedia(
   }
 
   if (!cipherBytes) {
-    throw new Error(`Could not retrieve piece ${piece.slice(0, 16)}… (${lastErr})`);
+    throw new Error(`Couldn't fetch part of that file (${lastErr})`);
   }
 
   const plain = await openFramedAesGcm(cipherBytes, aesKey);

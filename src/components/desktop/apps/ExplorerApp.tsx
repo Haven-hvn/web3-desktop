@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_CATALOG } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
@@ -56,6 +56,27 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const [filterValue, setFilterValue] = useState<string>(win.launchParams?.gateKey ?? "");
   const [authorScope, setAuthorScope] = useState<AuthorScope>("all");
   const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  // '/' jumps to the filter box (unless already typing somewhere).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLTextAreaElement ||
+        t instanceof HTMLSelectElement ||
+        (t instanceof HTMLElement && t.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [sortMode, setSortMode] = useState<"newest" | "oldest" | "name">("newest");
   const [selectedKey, setSelectedKey] = useState<string | null>(
     win.launchParams?.entityKey ?? null,
@@ -228,10 +249,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           {addressBar}
         </div>
         <input
+          ref={searchRef}
           type="search"
           className="w98-field"
           style={{ width: 165 }}
-          placeholder="Search title or owner…"
+          placeholder="Search title or owner…  ( / )"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

@@ -489,7 +489,7 @@ export async function fetchHavenUniverse(
   let offset = 0;
 
   while (byKey.size < config.maxArkivRecords) {
-    onProgress?.(`Querying haven.* on ${config.arkivNetworkName} (offset ${offset})…`);
+    onProgress?.(offset === 0 ? "Looking for shared files…" : "Still looking…");
     const page = await client
       .select(SELECTION)
       .where(startsWith("grp", "haven."))

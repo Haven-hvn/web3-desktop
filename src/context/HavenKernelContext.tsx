@@ -313,23 +313,23 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     const cfg = configRef.current;
     setLoadingUniverse(true);
     setScanError(null);
-    setScanStatus(`Probing ${cfg.arkivNetworkName}…`);
+    setScanStatus("Looking for shared files…");
     try {
       const probe = await probeArkiv(cfg);
       setArkivProbe(probe);
       if (!probe.online) {
         setScanError(`Arkiv RPC unreachable: ${probe.error ?? "network error"}`);
-        setScanStatus("Offline");
+        setScanStatus("Can't reach the shelf right now");
         return entitiesRef.current;
       }
       const list = await fetchHavenUniverse(cfg, (msg) => setScanStatus(msg));
       setEntities(list);
-      setScanStatus(`${list.length} Haven entities indexed from ${cfg.arkivNetworkName}`);
+      setScanStatus(`${list.length} files listed`);
       return list;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setScanError(msg);
-      setScanStatus("Scan interrupted");
+      setScanStatus("Stopped looking — try Refresh");
       return entitiesRef.current;
     } finally {
       setLoadingUniverse(false);
@@ -344,7 +344,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   const clearLocalArkivCache = useCallback(() => {
     clearArkivCache();
     setEntities([]);
-    setScanStatus("Cache cleared");
+    setScanStatus("Saved files cleared");
   }, []);
 
   const connectWallet = useCallback(async () => {

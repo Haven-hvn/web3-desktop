@@ -1,6 +1,6 @@
-# Haven OS 98 — Web3 Apps Over Data Desktop
+# Desktop 98 — a retro desktop for shared files, music, boards and games
 
-A Windows 98-inspired Web3 Desktop aggregating the Haven application-layer (L7) ecosystem into a single zero-backend operating environment.
+A Windows 98-inspired desktop in the browser. Every app reads the same shared files: browse them, play them, talk about them, share your own, or trade a coin. No account needed to look around; connect a wallet only to open locked folders you own.
 
 ## Apps Over Data
 
@@ -13,18 +13,18 @@ Every app on the desktop reads the **same public on-chain data** through one sha
 
 ## Included Desktop Apps
 
-- **🪐 Apps Over Data Visualizer (`planet`)** — Interactive topology connecting the 4 public networks → live Arkiv entities → all compatible desktop apps.
-- **💾 Gate Explorer (`explorer`)** — "My Computer" where Token Gates are Drives, Arkiv Entities are Files, and every record has an **Open With…** menu.
-- **🎵 Haven Tunes 2000 (`haven-media`)** — Classic library & player (`haven-tunes`) with Gate Playlists and local VetKD decryption.
-- **🏴‍☠️ The Haven Bay (`haven-bay`)** — Decentralized uploader & publisher for Arkiv + Filecoin/IPFS + VetKD encrypted drops.
-- **🍀 Fairhaven (`fairhaven`)** — 4chan-style ephemeral gated imageboard surfacing both `haven.board.thread` and `haven.*.full` media drops.
-- **👽 Redhaven (`redhaven`)** — Old-Reddit ranked client reading the exact same Arkiv entities as Fairhaven, with persistent voting and one-click side-by-side tiling.
-- **🔥 FeetOnFire (`feetonfire`)** — StepMania / DDR social pack browser (`haven.file.full` `x.dance`) and embedded rhythm game frame.
-- **🌐 Haven Atlas (`atlas`)** — Live browser probes for Arkiv Rabdi, EVM L2s, Filecoin FEVM, and ICP VetKD epoch clock.
-- **🛒 Microstore (`microstore`)** — Curated `awesome-haven` catalog of built & proposed UIs around the same Filecoin CIDs.
-- **⚙️ Control Panel (`settings`)** — Live network presets (`Rabdi` / `localhost` / custom RPC), ICP canister & gateway settings, OS VetKD Keyring & shared cache manager, Embedded App Mount URLs, and Themes.
-- **🔑 Wallet & Keys (`wallet`)** — EIP-6963 / injected EVM wallet connection, Watch-Only address gate balance checks, and VetKD epoch unlocks.
-- **📈 HavenTrade 99 (`haven-trade`)** — E*Trade-1999 terminal: FEE-decrypt a gated Arkiv mint file (or paste/drop a manifest), launch the coin on Bankr v4 via `@bankr/launch-sdk` from your own wallet (Base mainnet), and trade it on Uniswap v4 via `@zahastudio/uniswap-sdk` (Universal Router, Permit2 approvals, native-ETH buys). Ticker board from the Bankr index, plan+simulate before signing, register-your-own-launchpad helper, portfolio with fee-bucket claims.
+- **👋 How It Works (`planet`)** — Friendly welcome: pick a shared file and open it in any app that fits it.
+- **💾 My Files (`explorer`)** — Every shared file in one place; locked folders you can open appear automatically, with an **Open With…** menu per file.
+- **🎵 Music & Video (`haven-media`)** — Classic library & player (`haven-tunes`); locked songs open once their folder is unlocked.
+- **📤 Share Files (`haven-bay`)** — Share a file to the shared shelf: open to everyone, or locked for token holders.
+- **🍀 Imageboard (`fairhaven`)** — Fast scrolling board; new shared pictures and posts show up right away.
+- **👽 Forums (`redhaven`)** — The same posts sorted by votes into topics, with one-click side-by-side tiling against the Imageboard.
+- **🔥 Dance Game (`feetonfire`)** — Arrow-key dance game with built-in songs and shared song packs.
+- **🌐 Status (`atlas`)** — Is everything online? Live checks for the file shelf, other networks, and your unlocks.
+- **🛒 App Store (`microstore`)** — Every desktop app in one place, including coming-soon ideas.
+- **⚙️ Settings (`settings`)** — Themes, file-shelf/network settings (advanced), unlocked folders, saved-files cache, and per-app source URLs.
+- **🔑 Wallet (`wallet`)** — Connect a wallet (or peek at an address) so locked folders you own can open; one signature per folder.
+- **📈 Trade (`haven-trade`)** — Retro trading desk: unlock a coin file, review the plan and costs, then launch on Bankr (Base) or trade via Uniswap. Always review before signing.
 
 The list above is the headline set (6 native + 5 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 22 catalog entries in total.
 

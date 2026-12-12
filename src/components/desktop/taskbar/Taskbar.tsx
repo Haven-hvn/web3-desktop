@@ -42,6 +42,7 @@ export function Taskbar({
     <div className="w98-toolbar taskbar">
       <button
         type="button"
+        id="start-menu-button"
         className="w98-toolbar-button start-button"
         aria-label="Start Menu"
         aria-pressed={startMenuOpen}

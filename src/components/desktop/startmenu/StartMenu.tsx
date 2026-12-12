@@ -43,10 +43,72 @@ export function StartMenu({ onClose }: StartMenuProps) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [onClose]);
 
+  useEffect(() => {
+    menuRef.current?.querySelector<HTMLButtonElement>("button.w98-menu-item")?.focus();
+  }, []);
+
+  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab") {
+      onClose();
+      return;
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      document.getElementById("start-menu-button")?.focus();
+      return;
+    }
+    if (
+      e.key !== "ArrowDown" &&
+      e.key !== "ArrowUp" &&
+      e.key !== "ArrowRight" &&
+      e.key !== "ArrowLeft"
+    )
+      return;
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>("button.w98-menu-item") ?? [],
+    );
+    if (!items.length) return;
+    e.preventDefault();
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const cur = idx === -1 ? (e.key === "ArrowDown" ? -1 : 0) : idx;
+      const next =
+        e.key === "ArrowDown"
+          ? items[(cur + 1) % items.length]
+          : items[(cur - 1 + items.length) % items.length];
+      next?.focus();
+      return;
+    }
+    const current = items[idx];
+    if (!current) return;
+    if (e.key === "ArrowRight" && current.getAttribute("aria-expanded") !== null) {
+      if (current.getAttribute("aria-expanded") === "false") current.click();
+      requestAnimationFrame(() =>
+        menuRef.current
+          ?.querySelector<HTMLButtonElement>(".start-submenu .w98-menu-item")
+          ?.focus(),
+      );
+    }
+    if (e.key === "ArrowLeft" && current.closest(".start-submenu")) {
+      const catBtn = current
+        .closest(".start-menu-category")
+        ?.querySelector<HTMLButtonElement>("button.w98-menu-item");
+      catBtn?.focus();
+      catBtn?.click();
+    }
+  };
+
   const categoryApps = (cat: AppCategory) => apps.filter((a) => a.category === cat);
 
   return (
-    <div ref={menuRef} className="w98-menu start-menu" role="menu" aria-label="Start Menu">
+    <div
+      ref={menuRef}
+      className="w98-menu start-menu"
+      role="menu"
+      aria-label="Start Menu"
+      onKeyDown={onMenuKeyDown}
+    >
       <div className="start-menu-sidebar" aria-hidden="true">
         <div className="sideways-text">
           <strong>Desktop 98</strong>
@@ -111,6 +173,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
 
         <button
           type="button"
+          role="menuitem"
           className="w98-menu-item"
           onClick={() => {
             windowManager.openSideBySide("fairhaven", "redhaven");
@@ -123,6 +186,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
 
         <button
           type="button"
+          role="menuitem"
           className="w98-menu-item"
           onClick={() => {
             windowManager.openApp("settings");
@@ -135,6 +199,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
 
         <button
           type="button"
+          role="menuitem"
           className="w98-menu-item"
           onClick={() => {
             windowManager.openApp("wallet");
@@ -149,6 +214,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
 
         <button
           type="button"
+          role="menuitem"
           className="w98-menu-item"
           onClick={() => {
             windowManager.openApp("about");
@@ -161,6 +227,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
 
         <button
           type="button"
+          role="menuitem"
           className="w98-menu-item"
           onClick={() => {
             windowManager.openApp("shutdown", { centered: true });

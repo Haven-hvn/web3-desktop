@@ -76,6 +76,7 @@ export function Taskbar({
             key={win.id}
             type="button"
             role="tab"
+            aria-selected={windowManager.activeWindowId === win.id && !win.minimized}
             className="w98-toolbar-button task-button"
             data-active={windowManager.activeWindowId === win.id && !win.minimized}
             title={win.title}

@@ -56,10 +56,10 @@ export default function AtlasApp() {
         ]);
         setBankr(
           paused
-            ? { state: "paused", detail: "factory paused — launches refuse" }
+            ? { state: "paused", detail: "launching is paused right now" }
             : gated
-              ? { state: "gated", detail: "only Bankr pad 0 may launch" }
-              : { state: "open", detail: "open pads accepting launches" },
+              ? { state: "gated", detail: "launching is restricted right now" }
+              : { state: "open", detail: "accepting new coins" },
         );
       } catch (err) {
         setBankr({ state: "error", detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 60) : String(err) });
@@ -102,12 +102,12 @@ export default function AtlasApp() {
           <div className="w98-panel" style={{ padding: 10 }}>
             <div style={{ fontSize: 11, opacity: 0.75 }}>Shared file shelf</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }}>
-              {arkiv?.online ? `🟢 #${arkiv.blockNumber?.toLocaleString()}` : arkiv ? "🔴 Offline" : "…"}
+              {arkiv?.online ? "🟢 Online" : arkiv ? "🔴 Offline" : "…"}
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
               {arkiv?.online
-                ? `${arkiv.entityCount?.toLocaleString()} files listed`
-                : arkiv?.error ?? "Probing…"}
+                ? `${arkiv.entityCount?.toLocaleString()} files listed · latest #${arkiv.blockNumber?.toLocaleString()}`
+                : arkiv?.error ?? "Checking…"}
             </div>
           </div>
 
@@ -137,7 +137,7 @@ export default function AtlasApp() {
               {!bankr ? "…" : bankr.state === "open" ? "🟢 OPEN" : bankr.state === "paused" ? "🔴 PAUSED" : bankr.state === "gated" ? "🟡 GATED" : "🔴 Error"}
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              {bankr ? bankr.detail : "Probing…"} · used by the Trade app
+              {bankr ? bankr.detail : "Checking…"} · used by the Trade app
             </div>
           </div>
 
@@ -159,8 +159,8 @@ export default function AtlasApp() {
               <tr>
                 <th>Network</th>
                 <th>Status</th>
-                <th>Block Height</th>
-                <th>Round-Trip</th>
+                <th>Latest block</th>
+                <th>Reply time</th>
               </tr>
             </thead>
             <tbody>
@@ -190,8 +190,8 @@ export default function AtlasApp() {
       </div>
 
       <div className="app-statusbar">
-        <span>All probes execute directly from your browser over public CORS-open RPCs</span>
-        <span className="mono">Datastores: 0</span>
+        <span>Checks run directly in your browser</span>
+        <span>{unlockedKeys.length} folder(s) unlocked here</span>
       </div>
     </div>
   );

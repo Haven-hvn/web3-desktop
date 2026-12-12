@@ -49,7 +49,7 @@ export function LoginDialog() {
               <strong>Connect your wallet — or just look around</strong>
               <div style={{ fontSize: 11, opacity: 0.8, marginTop: 3 }}>
                 Connecting lets you open locked folders you own everywhere on this desktop —
-                music, boards and games — with one sign per folder. No wallet? Browse as a
+                music, boards and games — with one signature per folder. No wallet? Browse as a
                 guest and connect anytime later.
               </div>
             </div>
@@ -57,7 +57,7 @@ export function LoginDialog() {
 
           {wallet.address && (
             <div className="w98-panel" style={{ padding: 8, fontSize: 11 }}>
-              Active address: <strong className="mono">{shortAddress(wallet.address)}</strong> (
+              Wallet connected: <strong className="mono">{shortAddress(wallet.address)}</strong> (
               {wallet.walletName})
             </div>
           )}
@@ -106,13 +106,15 @@ export function LoginDialog() {
                 disabled={!watchInput.trim()}
                 onClick={handleWatch}
               >
-                Watch
+                View folders
               </button>
             </div>
           </fieldset>
 
           {error && (
-            <div style={{ color: "var(--theme-error)", fontSize: 11 }}>⚠ {error}</div>
+            <div role="alert" style={{ color: "var(--theme-error)", fontSize: 11 }}>
+              ⚠ {error}
+            </div>
           )}
         </div>
       </div>

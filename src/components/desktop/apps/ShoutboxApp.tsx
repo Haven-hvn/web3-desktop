@@ -1,0 +1,298 @@
+import { useEffect, useRef, useState } from "react";
+import { useHavenKernel } from "../../../context/HavenKernelContext";
+import { shortAddress } from "../../../kernel/protocol";
+import {
+  CLIPPY_MESSAGE_MAX_LENGTH,
+  type ClippyMessage,
+  type ClippyPeer,
+} from "../../../services/clippy/clippyEngine";
+import { useSharedClippyEngine } from "../clippy/useSharedClippyEngine";
+
+const PAGE_SIZE = 100;
+
+function senderLabel(msg: ClippyMessage): string {
+  if (msg.role === "agent") return "📎 Clippy Agent";
+  if (msg.role === "self") return "👤 You";
+  return `🌐 ${msg.senderAddress ? shortAddress(msg.senderAddress) : msg.senderInboxId.slice(0, 8)}`;
+}
+
+function peerLabel(peer: ClippyPeer): string {
+  if (peer.isAgent) return peer.synthetic ? "Agent · bridge" : "🤖 Agent";
+  if (peer.isSelf) return "👤 You";
+  return "🌐 User";
+}
+
+function dayLabel(timestamp: number): string {
+  return new Date(timestamp).toLocaleDateString([], {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export default function ShoutboxApp() {
+  const { config } = useHavenKernel();
+  const { state, sendMessage, retry } = useSharedClippyEngine(true);
+
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [newCount, setNewCount] = useState(0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const pinnedRef = useRef(true);
+  const prevCountRef = useRef(0);
+
+  const ready = state.status === "ready";
+  const draftLength = draft.trim().length;
+  const overLimit = draftLength > CLIPPY_MESSAGE_MAX_LENGTH;
+  const onlineCount = state.onlineUsers.filter((peer) => peer.isOnline).length;
+
+  const visibleMessages = state.messages.slice(-visibleCount);
+  const hasOlder = state.messages.length > visibleMessages.length;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    const added = state.messages.length - prevCountRef.current;
+    prevCountRef.current = state.messages.length;
+    if (!el) return;
+    if (pinnedRef.current) {
+      el.scrollTop = el.scrollHeight;
+    } else if (added > 0) {
+      setNewCount((count) => count + added);
+    }
+  }, [state.messages]);
+
+  const roomSlug = (() => {
+    try {
+      const segments = new URL(state.roomUrl).pathname.split("/").filter(Boolean);
+      return segments.length > 0 ? `#${segments[segments.length - 1]}` : "#room";
+    } catch {
+      return "#room";
+    }
+  })();
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+    pinnedRef.current = pinned;
+    if (pinned) setNewCount(0);
+  };
+
+  const jumpToBottom = () => {
+    const el = scrollRef.current;
+    pinnedRef.current = true;
+    setNewCount(0);
+    if (el) el.scrollTop = el.scrollHeight;
+  };
+
+  const insertMention = (peer: ClippyPeer) => {
+    if (peer.isSelf) return;
+    setDraft((current) => `${current}@${shortAddress(peer.address)} `);
+    inputRef.current?.focus();
+  };
+
+  const showOlder = () => {
+    pinnedRef.current = false;
+    setVisibleCount((count) => count + PAGE_SIZE);
+  };
+
+  return (
+    <div className="app-shell">
+      <div className="app-header-bar">
+        <strong title={state.roomUrl}>💬 Shoutbox {roomSlug}</strong>
+        <span className="mono" style={{ fontSize: 11 }}>
+          {ready
+            ? `XMTP (${config.clippyXmtpEnv}) · ${state.relayConnected ? "Multi-User Relay" : "Direct + Agent"}`
+            : state.statusDetail}
+        </span>
+        <span
+          className="mono"
+          style={{ fontSize: 11, marginLeft: "auto" }}
+          title={`Standing Agent: ${state.agentAddress}`}
+        >
+          Agent: {shortAddress(state.agentAddress)}
+        </span>
+      </div>
+
+      <div className="app-split">
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, position: "relative" }}>
+          <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            role="log"
+            aria-live="polite"
+            aria-label="Shoutbox messages"
+            style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 8, display: "flex", flexDirection: "column", gap: 7 }}
+          >
+            {hasOlder && (
+              <button
+                type="button"
+                className="w98-button"
+                onClick={showOlder}
+                style={{ alignSelf: "center", fontSize: 11, padding: "2px 10px" }}
+              >
+                Show older messages ({state.messages.length - visibleMessages.length} more)
+              </button>
+            )}
+            {state.status === "error" ? (
+              <div className="clippy-error-box">
+                <p>
+                  <strong>Hmm, I couldn't connect to XMTP.</strong>
+                </p>
+                <p className="mono">{state.error}</p>
+                <button
+                  type="button"
+                  className="w98-button"
+                  onClick={() => void retry()}
+                >
+                  Retry Connection
+                </button>
+              </div>
+            ) : !ready ? (
+              <div className="clippy-welcome">
+                <p>
+                  <strong>{state.statusDetail}</strong>
+                </p>
+              </div>
+            ) : state.messages.length === 0 ? (
+              <div className="clippy-welcome">
+                <p>
+                  <strong>No one here yet.</strong>
+                </p>
+                <p>No messages in this room yet — say hello.</p>
+              </div>
+            ) : (
+              visibleMessages.map((msg, index) => {
+                const showDay =
+                  index === 0 ||
+                  dayLabel(msg.timestamp) !== dayLabel(visibleMessages[index - 1].timestamp);
+                return (
+                  <div key={msg.id}>
+                    {showDay && (
+                      <div
+                        className="mono"
+                        style={{ textAlign: "center", fontSize: 10, color: "#64748b", padding: "2px 0" }}
+                      >
+                        {dayLabel(msg.timestamp)}
+                      </div>
+                    )}
+                    <div className={`clippy-msg clippy-msg-${msg.role}`}>
+                      <div className="clippy-msg-meta">
+                        <span className="clippy-msg-sender">{senderLabel(msg)}</span>
+                        <span className="clippy-msg-time mono">
+                          {new Date(msg.timestamp).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                      <div className="clippy-msg-body">{msg.content}</div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {newCount > 0 && (
+            <button
+              type="button"
+              className="w98-button"
+              onClick={jumpToBottom}
+              style={{ position: "absolute", right: 12, bottom: 12 }}
+            >
+              ↓ {newCount} new
+            </button>
+          )}
+
+          {sendError && (
+            <div className="clippy-error-box" role="alert" style={{ margin: "0 8px 8px" }}>
+              <p className="mono">{sendError}</p>
+              <p>Your draft is preserved — fix it and resend manually.</p>
+            </div>
+          )}
+
+          <form
+            className="clippy-input-bar"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const text = draft.trim();
+              if (!text || !ready || sending || overLimit) return;
+              setSending(true);
+              setSendError(null);
+              try {
+                await sendMessage(text);
+                setDraft("");
+              } catch (err) {
+                setSendError(err instanceof Error ? err.message : String(err));
+              } finally {
+                setSending(false);
+              }
+            }}
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              className="w98-input clippy-input"
+              placeholder={ready ? "Message the room…" : state.statusDetail}
+              value={draft}
+              disabled={!ready || sending}
+              onChange={(e) => setDraft(e.target.value)}
+              aria-label="Shoutbox composer"
+            />
+            <span
+              className="mono"
+              style={{
+                fontSize: 10,
+                alignSelf: "center",
+                color: overLimit ? "#b91c1c" : undefined,
+              }}
+            >
+              {draftLength}/{CLIPPY_MESSAGE_MAX_LENGTH}
+            </span>
+            <button
+              type="submit"
+              className="w98-button clippy-send-btn"
+              disabled={!ready || sending || !draft.trim() || overLimit}
+            >
+              {sending ? "…" : "Send"}
+            </button>
+          </form>
+        </div>
+
+        <aside className="app-sidebar" aria-label="Room presence">
+          <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
+            <strong style={{ fontSize: 12 }}>People · {onlineCount} online</strong>
+            <div className="mono" style={{ fontSize: 10, wordBreak: "break-all" }}>
+              Room: {state.roomUrl}
+            </div>
+            {state.onlineUsers.map((peer) => (
+              <button
+                key={peer.inboxId}
+                type="button"
+                className="w98-button"
+                disabled={peer.isSelf}
+                onClick={() => insertMention(peer)}
+                title={peer.address}
+                style={{ textAlign: "left", fontSize: 11, padding: "4px 7px" }}
+              >
+                <span>{peerLabel(peer)}</span>{" "}
+                <span className="mono">{shortAddress(peer.address)}</span>
+              </button>
+            ))}
+            <div className="mono" style={{ fontSize: 10, opacity: 0.75 }}>
+              Click a peer to insert a mention into the composer draft.
+            </div>
+            <div className="mono" style={{ fontSize: 10, opacity: 0.75, borderTop: "1px dashed #d7ce8b", paddingTop: 6 }}>
+              No moderation exists yet.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

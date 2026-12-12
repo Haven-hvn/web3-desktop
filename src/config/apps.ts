@@ -35,6 +35,7 @@ export type AppId =
   | "haven-bay"
   | "fairhaven"
   | "redhaven"
+  | "shoutbox"
   | "feetonfire"
   | "planet"
   | "atlas"
@@ -133,6 +134,20 @@ export const APP_CATALOG: Record<AppId, AppDefinition> = {
     installed: true,
     pinned: true,
     windowTitle: "Redhaven — Subreddits Over Gates",
+  },
+  shoutbox: {
+    id: "shoutbox",
+    name: "Shoutbox",
+    glyph: "💬",
+    category: "Social & Boards",
+    render: { kind: "native" },
+    description: "Multi-user room shell for the configured Shoutbox room: fixture-driven message stream, presence rail, and composer (no network wiring yet).",
+    status: "built",
+    width: 860,
+    height: 560,
+    isExe: true,
+    installed: true,
+    windowTitle: "Shoutbox — Multi-User Room",
   },
   feetonfire: {
     id: "feetonfire",

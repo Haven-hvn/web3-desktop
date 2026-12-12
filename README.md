@@ -25,9 +25,17 @@ Every app on the desktop reads the **same public on-chain data** through one sha
 - **⚙️ Control Panel (`settings`)** — Live network presets (`Rabdi` / `localhost` / custom RPC), ICP canister & gateway settings, OS VetKD Keyring & shared cache manager, Embedded App Mount URLs, and Themes.
 - **🔑 Wallet & Keys (`wallet`)** — EIP-6963 / injected EVM wallet connection, Watch-Only address gate balance checks, and VetKD epoch unlocks.
 
+The list above is the headline set (6 native + 5 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 21 catalog entries in total.
+
+## Clippy Widget & Rooms
+
+The Clippy widget is the room quick-entry/status surface for the forthcoming native **Shoutbox** room app (S1; v1 = single configured room). The widget is already today's multi-user room client — messages posted there, including quick prompts, go to the shared room visible to everyone present; there is no private 1:1 channel. Agent messages are displayed with a generic label (Agent / Clippy Agent); this desktop makes no claim that the configured agent address corresponds to any particular external bot service. No moderation exists yet, and no public/moderated-room behaviour is claimed. Internal `clippy*` identifiers are unchanged — this naming clarification is display/documentation only.
+
 ## Shared Cache Bridge (`haven-os:v1`)
 
 Embedded `*.pinme.dev` iframe apps (`haven-tunes`, `haven-bay`, `fairhaven`, `redhaven`, `feetonfire`) communicate with the desktop over `window.postMessage` on channel `haven-os:v1`.
+
+Bridge hardening (Slice 2): the origin allowlist is exact-host only (same-origin plus the listed app hosts; no `*.pinme.dev` suffix matching, and localhost only in dev builds with `VITE_HAVEN_ALLOW_LOCALHOST_BRIDGE=true`). Apps must complete `hello` before any request is dispatched. Key/wallet methods (`haven_getGateKey`, `haven_unlockGate`, wallet signing/RPC forwarding) are limited to the listed app hosts after `hello`. Embedded iframes are sandboxed per app (see `AppContent.tsx`).
 
 On `hello` → `welcome`, the host advertises `capabilities: ["arkiv-cache", "media-cache", "transfer-dialog"]` and supports:
 

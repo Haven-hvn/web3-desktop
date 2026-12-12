@@ -28,6 +28,7 @@ export default function MicrostoreApp() {
             key={c}
             type="button"
             className={`w98-button w98-button-sm ${category === c ? "w98-button-primary" : ""}`}
+            aria-pressed={category === c}
             onClick={() => setCategory(c)}
           >
             {c}

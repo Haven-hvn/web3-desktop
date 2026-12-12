@@ -78,6 +78,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
             key={id}
             type="button"
             role="tab"
+            aria-selected={tab === id}
             className="w98-tab"
             data-active={tab === id}
             onClick={() => setTab(id)}

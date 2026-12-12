@@ -200,6 +200,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
         type="button"
         className="sidebar-item"
         data-active={filterKind === "gate" && filterValue === g.gateKey}
+        aria-current={filterKind === "gate" && filterValue === g.gateKey ? "true" : undefined}
         onClick={() => {
           setFilterKind("gate");
           setFilterValue(g.gateKey);
@@ -281,6 +282,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
             type="button"
             className="sidebar-item"
             data-active={filterKind === "all"}
+            aria-current={filterKind === "all" ? "true" : undefined}
             onClick={() => {
               setFilterKind("all");
               setFilterValue("");
@@ -293,6 +295,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
             type="button"
             className="sidebar-item"
             data-active={filterKind === "my-uploads"}
+            aria-current={filterKind === "my-uploads" ? "true" : undefined}
             onClick={() => {
               setFilterKind("my-uploads");
               setFilterValue("");
@@ -334,6 +337,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
               type="button"
               className="sidebar-item"
               data-active={filterKind === "group" && filterValue === grp}
+              aria-current={filterKind === "group" && filterValue === grp ? "true" : undefined}
               onClick={() => {
                 setFilterKind("group");
                 setFilterValue(grp);

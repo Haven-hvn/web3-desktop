@@ -405,7 +405,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                       onDoubleClick={() => {
                         const primary = compat[0];
                         if (primary) {
-                          openWith(primary, { gateKey: entity.gateKey, entityKey: entity.key });
+                          openWith(primary, {
+                            gateKey: entity.gateKey,
+                            entityKey: entity.key,
+                            ...(primary === "haven-trade" ? { tab: "mint" } : {}),
+                          });
                         }
                       }}
                       style={{ cursor: "pointer" }}
@@ -459,7 +463,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                               title={`Open in ${APP_CATALOG[appId].name}`}
                               onClick={(ev) => {
                                 ev.stopPropagation();
-                                openWith(appId, { gateKey: entity.gateKey, entityKey: entity.key });
+                                openWith(appId, {
+                                  gateKey: entity.gateKey,
+                                  entityKey: entity.key,
+                                  ...(appId === "haven-trade" ? { tab: "mint" } : {}),
+                                });
                               }}
                             >
                               {APP_CATALOG[appId].glyph}
@@ -514,6 +522,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                           openWith(appId, {
                             gateKey: selectedEntity.gateKey,
                             entityKey: selectedEntity.key,
+                            ...(appId === "haven-trade" ? { tab: "mint" } : {}),
                           })
                         }
                       >

@@ -219,6 +219,7 @@ export type CompatibleAppId =
   | "fairhaven"
   | "redhaven"
   | "feetonfire"
+  | "haven-trade"
   | "planet";
 
 export function makeGateKey(gate?: HavenGateRef): string {
@@ -287,6 +288,11 @@ export function getCompatibleApps(entity: HavenEntity): CompatibleAppId[] {
     HAVEN_FULL_GROUPS.has(entity.grp)
   ) {
     apps.push("fairhaven", "redhaven");
+  }
+  // FEE-sealed text under a gate is a mint-file candidate: HavenTrade 99
+  // decrypts it (VetKD epoch key) into a token launch manifest.
+  if (entity.gateJson && entity.sealedTextB64) {
+    apps.push("haven-trade");
   }
   if (!apps.includes("explorer")) apps.push("explorer");
   return [...new Set(apps)];

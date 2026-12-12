@@ -24,6 +24,7 @@ function friendlyKind(mimeType: string, grp: string): string {
   if (mimeType.startsWith("audio/") || grp.includes(".audio.")) return "Music";
   if (mimeType.startsWith("image/") || grp.includes(".image.")) return "Picture";
   if (grp.includes(".board.")) return "Post";
+  if (grp.includes("dance") || grp.includes(".game.")) return "Dance pack";
   if (grp.includes(".file.")) return "File pack";
   return "File";
 }

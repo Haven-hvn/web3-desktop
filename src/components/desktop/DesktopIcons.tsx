@@ -1,4 +1,4 @@
-import { memo, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import type { AppDefinition } from "../../config/apps";
 
 interface DesktopIconsProps {
@@ -18,9 +18,13 @@ export const DesktopIcons = memo(function DesktopIcons({
 }: DesktopIconsProps) {
   const cellW = 86;
   const cellH = 84;
+  // Touch has no reliable double-tap, so a single tap opens there; mouse keeps
+  // the classic double-click (single click just selects, like it did in '98).
+  const lastPointerType = useRef<string>("");
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>, app: AppDefinition) => {
     e.stopPropagation();
+    lastPointerType.current = e.pointerType;
     onToggleSelect(app.id, e.ctrlKey || e.metaKey);
   };
 
@@ -44,14 +48,19 @@ export const DesktopIcons = memo(function DesktopIcons({
               zIndex: 1,
             }}
             onPointerDown={(e) => handlePointerDown(e, app)}
+            onClick={() => {
+              if (lastPointerType.current === "touch") onOpen(app);
+            }}
             onDoubleClick={() => onOpen(app)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") onOpen(app);
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpen(app);
+              }
             }}
             title={app.description}
             aria-label={app.name}
           >
-            {app.isExe && <span className="exe-label">L7</span>}
             <span className="icon-img" role="img" aria-hidden="true">
               {app.glyph}
             </span>

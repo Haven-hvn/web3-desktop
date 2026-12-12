@@ -42,6 +42,7 @@ export type AppId =
   | "microstore"
   | "settings"
   | "wallet"
+  | "haven-trade"
   | "about"
   | "notepad"
   | "shutdown"
@@ -232,6 +233,22 @@ export const APP_CATALOG: Record<AppId, AppDefinition> = {
     height: 480,
     installed: true,
     windowTitle: "Wallet & Haven-AOL Keyring",
+  },
+  "haven-trade": {
+    id: "haven-trade",
+    name: "HavenTrade 99",
+    glyph: "📈",
+    category: "Haven Core",
+    render: { kind: "native" },
+    description: "E*Trade-1999 terminal: FEE-decrypt a gated mint file, launch the coin on Bankr v4 (Base), and trade it on Uniswap v4 — ticker board, mint desk, order ticket, portfolio.",
+    handles: ["haven.* mint files", "bankr launches", "Uniswap v4 pools"],
+    status: "built",
+    width: 900,
+    height: 620,
+    isExe: true,
+    installed: true,
+    pinned: true,
+    windowTitle: "HavenTrade 99 — Online Trading Terminal",
   },
   notepad: {
     id: "notepad",

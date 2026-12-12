@@ -38,6 +38,7 @@ const NotepadApp = lazyWithRetry(() => import("./NotepadApp"));
 const ShutdownApp = lazyWithRetry(() => import("./ShutdownApp"));
 const InstallApp = lazyWithRetry(() => import("./InstallApp"));
 const ShoutboxApp = lazyWithRetry(() => import("./ShoutboxApp"));
+const HavenTradeApp = lazyWithRetry(() => import("./HavenTradeApp"));
 
 const OS_NATIVE_APPS: Partial<Record<AppId, ComponentType<{ window: WindowInstance }>>> = {
   explorer: ExplorerApp,
@@ -51,6 +52,7 @@ const OS_NATIVE_APPS: Partial<Record<AppId, ComponentType<{ window: WindowInstan
   shutdown: ShutdownApp,
   install: InstallApp,
   shoutbox: ShoutboxApp,
+  "haven-trade": HavenTradeApp,
 };
 
 interface AppContentProps {

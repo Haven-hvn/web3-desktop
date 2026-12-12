@@ -12,9 +12,16 @@
   },
   "dependencies": {
     "@arkiv-network/sdk": "1.0.1",
+    "@bankr/launch-sdk": "^1.1.0",
     "@icp-sdk/core": "6.1.2",
     "@icp-sdk/vetkeys": "0.7.0",
+    "@reown/appkit": "2.0.0",
+    "@reown/appkit-adapter-wagmi": "2.0.0",
+    "@tanstack/react-query": "5.108.4",
+    "@wagmi/connectors": "8.2.4",
+    "@wagmi/core": "3.6.9",
     "@xmtp/browser-sdk": "7.1.0",
+    "@zahastudio/uniswap-sdk": "^1.0.0",
     "blurhash": "2.0.5",
     "ethers": "6.17.0",
     "fflate": "0.8.3",
@@ -23,11 +30,6 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "viem": "2.58.6",
-    "@reown/appkit": "2.0.0",
-    "@reown/appkit-adapter-wagmi": "2.0.0",
-    "@tanstack/react-query": "5.108.4",
-    "@wagmi/connectors": "8.2.4",
-    "@wagmi/core": "3.6.9",
     "wagmi": "3.7.11"
   },
   "devDependencies": {

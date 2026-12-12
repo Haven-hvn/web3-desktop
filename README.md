@@ -24,8 +24,9 @@ Every app on the desktop reads the **same public on-chain data** through one sha
 - **🛒 Microstore (`microstore`)** — Curated `awesome-haven` catalog of built & proposed UIs around the same Filecoin CIDs.
 - **⚙️ Control Panel (`settings`)** — Live network presets (`Rabdi` / `localhost` / custom RPC), ICP canister & gateway settings, OS VetKD Keyring & shared cache manager, Embedded App Mount URLs, and Themes.
 - **🔑 Wallet & Keys (`wallet`)** — EIP-6963 / injected EVM wallet connection, Watch-Only address gate balance checks, and VetKD epoch unlocks.
+- **📈 HavenTrade 99 (`haven-trade`)** — E*Trade-1999 terminal: FEE-decrypt a gated Arkiv mint file (or paste/drop a manifest), launch the coin on Bankr v4 via `@bankr/launch-sdk` from your own wallet (Base mainnet), and trade it on Uniswap v4 via `@zahastudio/uniswap-sdk` (Universal Router, Permit2 approvals, native-ETH buys). Ticker board from the Bankr index, plan+simulate before signing, register-your-own-launchpad helper, portfolio with fee-bucket claims.
 
-The list above is the headline set (6 native + 5 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 21 catalog entries in total.
+The list above is the headline set (6 native + 5 iframe apps). The full app catalog (`src/config/apps.ts`) also includes native utilities (`notepad`, `about`, `shutdown`, `install`) and link-only apps (`haven-stems`, `haven-comics`, `haven-datasets`, `haven-models`, `haven-3d`, `haven-swarms`) — 22 catalog entries in total.
 
 ## Clippy Widget & Rooms
 

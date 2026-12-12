@@ -62,7 +62,7 @@ export default function AtlasApp() {
               : { state: "open", detail: "accepting new coins" },
         );
       } catch (err) {
-        setBankr({ state: "error", detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 60) : String(err) });
+        setBankr({ state: "error", detail: "couldn't check right now" });
       }
     } finally {
       setProbing(false);
@@ -107,7 +107,7 @@ export default function AtlasApp() {
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
               {arkiv?.online
                 ? `${arkiv.entityCount?.toLocaleString()} files listed · latest #${arkiv.blockNumber?.toLocaleString()}`
-                : arkiv?.error ?? "Checking…"}
+                : arkiv ? "couldn't connect" : "Checking…"}
             </div>
           </div>
 
@@ -124,17 +124,17 @@ export default function AtlasApp() {
           <div className="w98-panel" style={{ padding: 10 }}>
             <div style={{ fontSize: 11, opacity: 0.75 }}>Unlocks renew in</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }} className="mono">
-              {daysLeft} day(s)
+              {daysLeft} days
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              {unlockedKeys.length} folder(s) unlocked on this device
+              {unlockedKeys.length} folder{unlockedKeys.length === 1 ? "" : "s"} unlocked on this device
             </div>
           </div>
 
           <div className="w98-panel" style={{ padding: 10 }}>
             <div style={{ fontSize: 11, opacity: 0.75 }}>Coin launching (Trade app)</div>
             <div style={{ fontSize: 16, fontWeight: "bold", marginTop: 3 }}>
-              {!bankr ? "…" : bankr.state === "open" ? "🟢 OPEN" : bankr.state === "paused" ? "🔴 PAUSED" : bankr.state === "gated" ? "🟡 GATED" : "🔴 Error"}
+              {!bankr ? "…" : bankr.state === "open" ? "🟢 OPEN" : bankr.state === "paused" ? "🔴 PAUSED" : bankr.state === "gated" ? "🟡 LIMITED" : "🔴 Error"}
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
               {bankr ? bankr.detail : "Checking…"} · used by the Trade app
@@ -147,7 +147,7 @@ export default function AtlasApp() {
               {entities.length} files
             </div>
             <div className="mono" style={{ fontSize: 10, marginTop: 3 }}>
-              in {gates.length} locked folder(s)
+              in {gates.length} locked folder{gates.length === 1 ? "" : "s"}
             </div>
           </div>
         </div>
@@ -191,7 +191,7 @@ export default function AtlasApp() {
 
       <div className="app-statusbar">
         <span>Checks run directly in your browser</span>
-        <span>{unlockedKeys.length} folder(s) unlocked here</span>
+        <span>{unlockedKeys.length} folder{unlockedKeys.length === 1 ? "" : "s"} unlocked here</span>
       </div>
     </div>
   );

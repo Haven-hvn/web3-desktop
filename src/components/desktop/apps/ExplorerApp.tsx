@@ -493,12 +493,26 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={6} style={{ padding: 18, textAlign: "center", opacity: 0.7 }}>
+                    <td colSpan={6} style={{ padding: 18, textAlign: "center", opacity: 0.85 }}>
                       {loadingUniverse
                         ? "Looking for shared files…"
                         : filterKind === "my-uploads" && !wallet.address
                           ? "Connect your wallet (or peek at an address in Wallet) to see your uploads."
-                          : "Nothing here yet — shared files will appear as people add them."}
+                          : filterKind === "my-uploads"
+                            ? "You haven't shared anything yet."
+                            : "Nothing here yet — shared files will appear as people add them."}
+                      {!loadingUniverse &&
+                        (filterKind === "all" || filterKind === "my-uploads") && (
+                          <div style={{ marginTop: 8 }}>
+                            <button
+                              type="button"
+                              className="w98-button w98-button-primary"
+                              onClick={() => windowManager.openApp("haven-bay")}
+                            >
+                              📤 Share the first file
+                            </button>
+                          </div>
+                        )}
                     </td>
                   </tr>
                 )}

@@ -1,4 +1,4 @@
-import { memo, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { AppDefinition } from "../../config/apps";
 
 interface DesktopIconsProps {
@@ -7,6 +7,7 @@ interface DesktopIconsProps {
   selection: Set<string>;
   onToggleSelect: (id: string, additive: boolean) => void;
   onOpen: (app: AppDefinition) => void;
+  onRemove?: (app: AppDefinition) => void;
 }
 
 export const DesktopIcons = memo(function DesktopIcons({
@@ -15,12 +16,31 @@ export const DesktopIcons = memo(function DesktopIcons({
   selection,
   onToggleSelect,
   onOpen,
+  onRemove,
 }: DesktopIconsProps) {
   const cellW = 86;
   const cellH = 84;
   // Touch has no reliable double-tap, so a single tap opens there; mouse keeps
   // the classic double-click (single click just selects, like it did in '98).
   const lastPointerType = useRef<string>("");
+  const [menu, setMenu] = useState<{ app: AppDefinition; x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(null);
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>, app: AppDefinition) => {
     e.stopPropagation();
@@ -52,6 +72,15 @@ export const DesktopIcons = memo(function DesktopIcons({
               if (lastPointerType.current === "touch") onOpen(app);
             }}
             onDoubleClick={() => onOpen(app)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setMenu({
+                app,
+                x: Math.min(e.clientX, Math.max(0, window.innerWidth - 195)),
+                y: Math.min(e.clientY, Math.max(0, window.innerHeight - 120)),
+              });
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -68,6 +97,56 @@ export const DesktopIcons = memo(function DesktopIcons({
           </button>
         );
       })}
+      {menu && (
+        <div
+          ref={menuRef}
+          className="w98-menu"
+          role="menu"
+          aria-label={menu.app.name}
+          style={{
+            position: "fixed",
+            left: menu.x,
+            top: menu.y,
+            zIndex: 80,
+            minWidth: 180,
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="w98-menu-item"
+            autoFocus
+            onClick={() => {
+              setMenu(null);
+              onOpen(menu.app);
+            }}
+          >
+            <span className="menu-glyph" aria-hidden="true">
+              {menu.app.glyph}
+            </span>
+            <span>Open</span>
+          </button>
+          {onRemove && (
+            <>
+              <div className="w98-menu-separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="w98-menu-item"
+                onClick={() => {
+                  setMenu(null);
+                  onRemove(menu.app);
+                }}
+              >
+                <span className="menu-glyph" aria-hidden="true">
+                  🗑️
+                </span>
+                <span>Remove from desktop</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 });

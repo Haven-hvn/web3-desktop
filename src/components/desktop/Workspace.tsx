@@ -10,7 +10,7 @@ import { Taskbar } from "./taskbar/Taskbar";
 import { WindowLayer } from "./windowmanager/WindowLayer";
 
 export function Workspace() {
-  const { apps, windowManager, setPhase, isInstalled, viewport } = useDesktop();
+  const { apps, windowManager, setPhase, isInstalled, uninstallApp, viewport } = useDesktop();
   const { config, arkivProbe, entities, gates, unlockedKeys, refreshUniverse, loadingUniverse } =
     useHavenKernel();
   const [startMenuOpen, setStartMenuOpen] = useState(false);
@@ -159,6 +159,7 @@ export function Workspace() {
               closeStartMenu();
               windowManager.openApp(app.id);
             }}
+            onRemove={(app: AppDefinition) => uninstallApp(app.id)}
           />
 
           {desktopApps.length === 0 && (
@@ -227,6 +228,7 @@ export function Workspace() {
                 type="button"
                 role="menuitem"
                 className="w98-menu-item"
+                autoFocus
                 disabled={loadingUniverse}
                 onClick={() => {
                   setCtxMenu(null);

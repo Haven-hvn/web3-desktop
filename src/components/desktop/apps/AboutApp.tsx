@@ -58,6 +58,11 @@ export default function AboutApp() {
               Browsing as a guest is fine — connect your wallet in the Wallet app whenever a
               locked folder you own shows up.
             </div>
+            <div style={{ opacity: 0.75, fontSize: 11, marginTop: 4 }}>
+              Keyboard: Tab through icons and buttons, Enter/Space opens, Esc closes the
+              Start menu, double-click a title bar to maximize, and <code>/</code> jumps to
+              search in My Files and Share Files.
+            </div>
           </div>
         </fieldset>
 

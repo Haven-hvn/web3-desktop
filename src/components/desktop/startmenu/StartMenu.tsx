@@ -143,7 +143,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
         >
           <span className="menu-glyph">🔑</span>
           <span>
-            Wallet ({wallet.address ? shortAddress(wallet.address) : "Sign In / Guest"})
+            Wallet ({wallet.address ? shortAddress(wallet.address) : "not connected"})
           </span>
         </button>
 

@@ -45,7 +45,7 @@ export default function ShutdownApp({ window: win }: { window: WindowInstance })
             checked={choice === "restart"}
             onChange={() => setChoice("restart")}
           />
-          Restart to Boot Menu
+          {hasEnteredBefore() ? "Restart desktop" : "Restart to Boot Menu"}
         </label>
         <label style={{ display: "flex", gap: 6, cursor: "pointer" }}>
           <input

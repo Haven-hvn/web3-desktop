@@ -250,8 +250,8 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
 
           {showPeers && (
             <div className="clippy-peers-drawer mono">
-              <div className="clippy-peers-heading">
-                Room: {engineState.roomUrl}
+              <div className="clippy-peers-heading" title={engineState.roomUrl}>
+                Who&apos;s here — this room is public
               </div>
               {engineState.onlineUsers.map((peer) => (
                 <div key={peer.inboxId} className="clippy-peer-row">
@@ -267,14 +267,11 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                   <span>{shortAddress(peer.address)}</span>
                 </div>
               ))}
-              {engineState.groupId && (
+              {engineState.isLeader && (
                 <div className="clippy-peers-meta">
-                  Group: {engineState.groupId.slice(0, 14)}…{" "}
-                  {engineState.isLeader ? (
-                    <span title="Sets up the room group and adds newcomers — not a moderator.">
-                      · Room coordinator (technical)
-                    </span>
-                  ) : ""}
+                  <span title="Sets up the room and adds newcomers — not a moderator.">
+                    A helper keeps this room set up (not a moderator).
+                  </span>
                 </div>
               )}
             </div>

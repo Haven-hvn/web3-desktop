@@ -136,7 +136,8 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
           <button
             type="button"
             className="w98-title-button"
-            aria-label="Maximize"
+            aria-label={win.maximized ? "Restore" : "Maximize"}
+            aria-pressed={win.maximized}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => windowManager.toggleMaximize(win.id)}
           >

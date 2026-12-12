@@ -11,8 +11,10 @@ import { WindowLayer } from "./windowmanager/WindowLayer";
 
 export function Workspace() {
   const { apps, windowManager, setPhase, isInstalled, viewport } = useDesktop();
-  const { config, arkivProbe, entities, gates, unlockedKeys } = useHavenKernel();
+  const { config, arkivProbe, entities, gates, unlockedKeys, refreshUniverse, loadingUniverse } =
+    useHavenKernel();
   const [startMenuOpen, setStartMenuOpen] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [clippyVisible, setClippyVisible] = useState(() => config.clippyEnabled);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(
@@ -42,7 +44,10 @@ export function Workspace() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeStartMenu();
+      if (e.key === "Escape") {
+        closeStartMenu();
+        setCtxMenu(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -55,6 +60,7 @@ export function Workspace() {
     ) {
       setSelection(new Set());
       closeStartMenu();
+      setCtxMenu(null);
       const rect = workspaceRef.current?.getBoundingClientRect();
       if (rect) {
         setMarquee({
@@ -62,6 +68,24 @@ export function Workspace() {
           y1: e.clientY - rect.top,
           x2: e.clientX - rect.left,
           y2: e.clientY - rect.top,
+        });
+      }
+    }
+  };
+
+  const onDesktopContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      e.target === workspaceRef.current ||
+      (e.target as HTMLElement).dataset.desktop === "true"
+    ) {
+      e.preventDefault();
+      closeStartMenu();
+      setSelection(new Set());
+      const rect = workspaceRef.current?.getBoundingClientRect();
+      if (rect) {
+        setCtxMenu({
+          x: Math.min(e.clientX - rect.left, Math.max(0, rect.width - 190)),
+          y: Math.min(e.clientY - rect.top, Math.max(0, rect.height - 175)),
         });
       }
     }
@@ -124,6 +148,7 @@ export function Workspace() {
           onPointerDown={onDesktopPointerDown}
           onPointerMove={onDesktopPointerMove}
           onPointerUp={onDesktopPointerUp}
+          onContextMenu={onDesktopContextMenu}
         >
           <DesktopIcons
             apps={desktopApps}
@@ -182,6 +207,95 @@ export function Workspace() {
                 height: Math.abs(marquee.y2 - marquee.y1),
               }}
             />
+          )}
+
+          {ctxMenu && (
+            <div
+              className="w98-menu"
+              role="menu"
+              aria-label="Desktop menu"
+              style={{
+                position: "absolute",
+                left: ctxMenu.x,
+                top: ctxMenu.y,
+                zIndex: 60,
+                minWidth: 180,
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="w98-menu-item"
+                disabled={loadingUniverse}
+                onClick={() => {
+                  setCtxMenu(null);
+                  void refreshUniverse();
+                }}
+              >
+                <span className="menu-glyph" aria-hidden="true">
+                  🔄
+                </span>
+                <span>{loadingUniverse ? "Refreshing…" : "Refresh files"}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="w98-menu-item"
+                onClick={() => {
+                  setCtxMenu(null);
+                  windowManager.openApp("planet", { centered: true });
+                }}
+              >
+                <span className="menu-glyph" aria-hidden="true">
+                  👋
+                </span>
+                <span>How It Works</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="w98-menu-item"
+                onClick={() => {
+                  setCtxMenu(null);
+                  windowManager.openApp("settings");
+                }}
+              >
+                <span className="menu-glyph" aria-hidden="true">
+                  ⚙️
+                </span>
+                <span>Settings</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="w98-menu-item"
+                onClick={() => {
+                  setCtxMenu(null);
+                  windowManager.openApp("microstore");
+                }}
+              >
+                <span className="menu-glyph" aria-hidden="true">
+                  🛒
+                </span>
+                <span>App Store</span>
+              </button>
+              <div className="w98-menu-separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="w98-menu-item"
+                onClick={() => {
+                  setCtxMenu(null);
+                  windowManager.openApp("shutdown", { centered: true });
+                }}
+              >
+                <span className="menu-glyph" aria-hidden="true">
+                  🔌
+                </span>
+                <span>Shut Down…</span>
+              </button>
+            </div>
           )}
 
           <WindowLayer />

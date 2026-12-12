@@ -2,6 +2,17 @@ import { useState } from "react";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { CHAINS, shortAddress } from "../../../kernel/protocol";
 
+/** Plain words first for wallet errors; nothing was signed when cancelled. */
+function plainMsg(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  const lower = raw.toLowerCase();
+  if (lower.includes("user rejected") || lower.includes("user denied") || lower.includes("rejected the request")) {
+    return "Cancelled — nothing was signed.";
+  }
+  const first = raw.split("\n").find((l) => l.trim().length > 0) ?? raw;
+  return first.length > 120 ? `${first.slice(0, 120)}…` : first;
+}
+
 export default function WalletApp() {
   const {
     wallet,
@@ -27,7 +38,7 @@ export default function WalletApp() {
     try {
       await connectWallet();
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : String(err));
+      setMsg(plainMsg(err));
     } finally {
       setBusy(false);
     }
@@ -102,7 +113,7 @@ export default function WalletApp() {
                     try {
                       setWatchAddress(watchInput);
                     } catch (err) {
-                      setMsg(err instanceof Error ? err.message : String(err));
+                      setMsg("That doesn't look like a wallet address.");
                     }
                   }}
                 >
@@ -203,7 +214,7 @@ export default function WalletApp() {
                                 await unlockGate(gate, gate.epoch);
                                 setMsg(`Unlocked ${g.slug}! It now opens in every app here.`);
                               } catch (err) {
-                                setMsg(err instanceof Error ? err.message : String(err));
+                                setMsg(plainMsg(err));
                               }
                             }}
                           >

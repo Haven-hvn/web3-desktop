@@ -136,6 +136,31 @@ export function Workspace() {
             }}
           />
 
+          {desktopApps.length === 0 && (
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "45%",
+                transform: "translate(-50%, -50%)",
+                textAlign: "center",
+                zIndex: 1,
+              }}
+            >
+              <p style={{ margin: "0 0 10px" }}>No apps on your desktop right now.</p>
+              <button
+                type="button"
+                className="w98-button w98-button-primary"
+                onClick={() => windowManager.openApp("microstore")}
+              >
+                🛒 Open the App Store
+              </button>
+              <p style={{ margin: "10px 0 0", fontSize: 11, opacity: 0.75 }}>
+                Everything in the store puts itself right back here.
+              </p>
+            </div>
+          )}
+
           <div className="desktop-watermark mono" aria-hidden="true">
             <strong>DESKTOP 98</strong>
             <div>

@@ -455,6 +455,13 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                     <tr
                       key={entity.key}
                       data-selected={selectedEntity?.key === entity.key}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedKey(entity.key);
+                        }
+                      }}
                       onClick={() => setSelectedKey(entity.key)}
                       onDoubleClick={() => {
                         const primary = compat[0];

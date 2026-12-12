@@ -1,6 +1,3 @@
-import { createPublicClient } from "@arkiv-network/sdk";
-import { localhost, rabdi } from "@arkiv-network/sdk/chains";
-import { asc, startsWith } from "@arkiv-network/sdk/query";
 import { http } from "viem";
 import type { HavenOsConfig } from "./config";
 import {
@@ -13,6 +10,35 @@ import {
   type HavenGateRef,
   type HavenMediaLocator,
 } from "./protocol";
+
+// The Arkiv SDK (and its ~13MB WASM) is loaded lazily: probeArkiv needs only
+// raw fetch, and fetchHavenUniverse runs after first paint, so the splash and
+// boot screens never wait on the SDK chunk. Type-only imports keep full
+// typing without any runtime cost.
+type ArkivSdk = typeof import("@arkiv-network/sdk");
+type ArkivChains = typeof import("@arkiv-network/sdk/chains");
+type ArkivQuery = typeof import("@arkiv-network/sdk/query");
+type ArkivClient = ReturnType<ArkivSdk["createPublicClient"]>;
+
+let sdkPromise: Promise<{ sdk: ArkivSdk; chains: ArkivChains; query: ArkivQuery }> | null = null;
+
+function loadArkivSdk() {
+  if (!sdkPromise) {
+    sdkPromise = (async () => {
+      const [sdk, chains, query] = await Promise.all([
+        import("@arkiv-network/sdk"),
+        import("@arkiv-network/sdk/chains"),
+        import("@arkiv-network/sdk/query"),
+      ]);
+      return { sdk, chains, query };
+    })().catch((err) => {
+      // Let a later Refresh retry the import after a transient gateway glitch.
+      sdkPromise = null;
+      throw err;
+    });
+  }
+  return sdkPromise;
+}
 
 export interface ArkivProbeResult {
   online: boolean;
@@ -80,15 +106,16 @@ async function boundedFetch(
   }
 }
 
-const clientCache = new Map<string, ReturnType<typeof createPublicClient>>();
+const clientCache = new Map<string, ArkivClient>();
 
-function getArkivClient(config: HavenOsConfig) {
+async function getArkivClient(config: HavenOsConfig): Promise<ArkivClient> {
   const key = `${config.arkivRpcUrl}|${config.arkivApiKey}`;
   let client = clientCache.get(key);
   if (!client) {
+    const { sdk, chains } = await loadArkivSdk();
     const isLocal = /localhost|127\.0\.0\.1/.test(config.arkivRpcUrl);
-    client = createPublicClient({
-      chain: isLocal ? localhost : rabdi({ accessKey: config.arkivApiKey }),
+    client = sdk.createPublicClient({
+      chain: isLocal ? chains.localhost : chains.rabdi({ accessKey: config.arkivApiKey }),
       transport: http(config.arkivRpcUrl, {
         retryCount: 0,
         fetchFn: (url, init) => boundedFetch(config, url, init),
@@ -483,7 +510,8 @@ export async function fetchHavenUniverse(
   config: HavenOsConfig,
   onProgress?: (msg: string) => void,
 ): Promise<HavenEntity[]> {
-  const client = getArkivClient(config);
+  const [{ query }, client] = await Promise.all([loadArkivSdk(), getArkivClient(config)]);
+  const { startsWith, asc } = query;
   const byKey = new Map<string, HavenEntity>();
   const pageSize = 100;
   let offset = 0;

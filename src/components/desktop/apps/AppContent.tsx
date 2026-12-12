@@ -129,6 +129,22 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [iframeSlow, setIframeSlow] = useState(false);
+
+  // If opening takes unusually long, say so plainly and offer the way out
+  // right here (cross-origin frames give us no load error to show).
+  useEffect(() => {
+    if (iframeLoaded) return;
+    setIframeSlow(false);
+    const timer = window.setTimeout(() => setIframeSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [iframeLoaded, retryKey]);
+
+  const reloadIframe = () => {
+    setIframeLoaded(false);
+    setIframeSlow(false);
+    setRetryKey((k) => k + 1);
+  };
 
   const mountKey = app.id as keyof typeof config.appMounts;
   const mountCfg = mountKey in config.appMounts ? config.appMounts[mountKey] : undefined;
@@ -181,14 +197,7 @@ export function AppContent({ window: win, app }: AppContentProps) {
             {app.glyph} {app.name}
             {!iframeLoaded ? " — opening… (first load can take a few seconds)" : ""}
           </span>
-          <button
-            type="button"
-            className="w98-button w98-button-sm"
-            onClick={() => {
-              setIframeLoaded(false);
-              setRetryKey((k) => k + 1);
-            }}
-          >
+          <button type="button" className="w98-button w98-button-sm" onClick={reloadIframe}>
             ↻ Reload
           </button>
           <a href={baseUrl} target="_blank" rel="noopener noreferrer">
@@ -210,6 +219,8 @@ export function AppContent({ window: win, app }: AppContentProps) {
         */}
         {!iframeLoaded && (
           <div
+            role="status"
+            aria-live="polite"
             style={{
               position: "absolute",
               inset: 0,
@@ -223,10 +234,24 @@ export function AppContent({ window: win, app }: AppContentProps) {
           >
             <div>
               <div style={{ fontSize: 28 }} aria-hidden="true">{app.glyph}</div>
-              <div style={{ marginTop: 6 }}>Opening {app.name}…</div>
-              <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>
-                First load can take a few seconds. Still stuck? Use ↻ Reload above.
+              <div style={{ marginTop: 6 }}>
+                {iframeSlow ? `${app.name} is taking a long time to open…` : `Opening ${app.name}…`}
               </div>
+              <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>
+                {iframeSlow
+                  ? "It may be offline right now. Try reloading, or open it in a new tab (your unlocked folders won't carry over there)."
+                  : "First load can take a few seconds. Still stuck? Use ↻ Reload above."}
+              </div>
+              {iframeSlow && (
+                <div style={{ marginTop: 10, display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+                  <button type="button" className="w98-button w98-button-sm" onClick={reloadIframe}>
+                    ↻ Reload
+                  </button>
+                  <a className="w98-button w98-button-sm" style={{ textDecoration: "none" }} href={baseUrl} target="_blank" rel="noopener noreferrer">
+                    Open in new tab ↗
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Haven OS — Web3 Desktop visualizing Apps Over Data across Arkiv L3, Filecoin, EVM token gates, and ICP Haven-AOL VetKD",
+  "description": "Desktop 98 — a retro desktop in the browser: shared files, music & video, boards, chat, a dance game, file sharing and trading. No account needed to look around.",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",

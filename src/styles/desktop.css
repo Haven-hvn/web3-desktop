@@ -434,6 +434,9 @@
   font-size: 11px;
   background: var(--theme-surface);
   border-bottom: 1px solid var(--theme-border-dark);
+  /* Stay clickable above the "Opening…" overlay while an app loads. */
+  position: relative;
+  z-index: 3;
 }
 
 .app-iframe {

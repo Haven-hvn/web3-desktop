@@ -195,7 +195,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
         const nextEntry: ActiveTransfer = {
           ...prevEntry,
           ...report,
-          label: report.label || prevEntry?.label || "Haven file",
+          label: report.label || prevEntry?.label || "Shared file",
           loaded,
           total,
           startedAt,
@@ -318,7 +318,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       const probe = await probeArkiv(cfg);
       setArkivProbe(probe);
       if (!probe.online) {
-        setScanError(`Arkiv RPC unreachable: ${probe.error ?? "network error"}`);
+        setScanError("Can't reach the shared shelf right now — check your connection, then press Refresh.");
         setScanStatus("Can't reach the shelf right now");
         return entitiesRef.current;
       }
@@ -328,7 +328,11 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       return list;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setScanError(msg);
+      setScanError(
+        /dynamically imported|chunk|failed to fetch/i.test(msg)
+          ? "Couldn't load part of the desktop — check your connection and press Refresh."
+          : msg,
+      );
       setScanStatus("Stopped looking — try Refresh");
       return entitiesRef.current;
     } finally {

@@ -588,6 +588,11 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                  {getCompatibleApps(selectedEntity).filter((a) => a !== "explorer").length === 0 && (
+                    <span style={{ fontSize: 11, opacity: 0.75 }}>
+                      No app here can open this kind of file yet.
+                    </span>
+                  )}
                   {getCompatibleApps(selectedEntity)
                     .filter((a) => a !== "explorer")
                     .map((appId) => (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { useTheme } from "../../../context/ThemeProvider";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
@@ -24,6 +25,7 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
     entities,
   } = useHavenKernel();
   const { themeId, setThemeId, themeList } = useTheme();
+  const { windowManager } = useDesktop();
 
   const [tab, setTab] = useState<SettingsTab>(
     (win.launchParams?.tab as SettingsTab) || "networks",
@@ -220,12 +222,20 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
               <legend>Folders you&apos;ve unlocked ({unlockedKeys.length})</legend>
               <p style={{ margin: "0 0 8px", fontSize: 11 }}>
                 Unlocked folders stay unlocked in memory only, shared across Music & Video, the
-                boards, games and My Files — so you sign once per folder and everything here opens.
-                month.
+                boards, games and My Files — so you sign once per folder (an unlock lasts about a
+                month) and everything here opens.
               </p>
               {unlockedKeys.length === 0 ? (
                 <div style={{ fontSize: 11, opacity: 0.7 }}>
-                  No folders unlocked yet — unlock one from My Files or Wallet.
+                  <p style={{ margin: "0 0 8px" }}>No folders unlocked yet.</p>
+                  <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("explorer")}>
+                      💾 Open My Files
+                    </button>
+                    <button type="button" className="w98-button w98-button-sm" onClick={() => windowManager.openApp("wallet")}>
+                      🔑 Open Wallet
+                    </button>
+                  </span>
                 </div>
               ) : (
                 <table className="data-table">

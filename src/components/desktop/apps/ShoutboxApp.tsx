@@ -162,6 +162,13 @@ export default function ShoutboxApp() {
                   <strong>No one here yet.</strong>
                 </p>
                 <p>No messages in this room yet — say hello.</p>
+                <button
+                  type="button"
+                  className="w98-button w98-button-sm"
+                  onClick={() => inputRef.current?.focus()}
+                >
+                  👋 Say hello
+                </button>
               </div>
             ) : (
               visibleMessages.map((msg, index) => {

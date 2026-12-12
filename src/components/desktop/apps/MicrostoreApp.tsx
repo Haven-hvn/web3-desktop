@@ -101,7 +101,17 @@ export default function MicrostoreApp() {
 
         {results.length === 0 && (
           <div style={{ padding: 20, textAlign: "center", opacity: 0.7 }}>
-            No apps match your search.
+            <p style={{ margin: "0 0 10px" }}>No apps match your search.</p>
+            <button
+              type="button"
+              className="w98-button w98-button-sm"
+              onClick={() => {
+                setQuery("");
+                setCategory("All");
+              }}
+            >
+              Show every app
+            </button>
           </div>
         )}
       </div>

@@ -188,9 +188,22 @@ export default function PlanetVisualizerApp() {
               >
                 {sampleEntities.length === 0 && (
                   <div style={{ padding: 12, fontSize: 11, opacity: 0.75 }}>
-                    {loadingUniverse
-                      ? "Looking for shared files…"
-                      : "No files listed yet — they appear as people share them. Try Refresh in a moment."}
+                    {loadingUniverse ? (
+                      "Looking for shared files…"
+                    ) : (
+                      <>
+                        <p style={{ margin: "0 0 8px" }}>
+                          No files listed yet — they appear as people share them.
+                        </p>
+                        <button
+                          type="button"
+                          className="w98-button w98-button-sm"
+                          onClick={() => void refreshUniverse()}
+                        >
+                          🔄 Refresh
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
                 {sampleEntities.map((e) => {

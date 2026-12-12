@@ -22,6 +22,7 @@ export default function PlanetVisualizerApp() {
   const { entities, gates, arkivProbe, loadingUniverse, refreshUniverse, unlockedKeys } =
     useHavenKernel();
   const [selectedEntityKey, setSelectedEntityKey] = useState<string | null>(null);
+  const [linkMsg, setLinkMsg] = useState<string | null>(null);
 
   const sampleEntities = useMemo(() => {
     // Show a diverse mix of groups (video, board, dance/file, etc.)
@@ -259,6 +260,12 @@ export default function PlanetVisualizerApp() {
                   <button
                     key={t.id}
                     type="button"
+                    disabled={Boolean(activeEntity) && !compatible}
+                    title={
+                      activeEntity && !compatible
+                        ? `${t.label} can't open this kind of file`
+                        : undefined
+                    }
                     onClick={() =>
                       openWith(t.id, {
                         gateKey: activeEntity?.gateKey,
@@ -300,18 +307,30 @@ export default function PlanetVisualizerApp() {
               Same file, {activeApps.length} app(s) that can open it
             </legend>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-              <span className="badge mono">key: {shortKey(activeEntity.key)}</span>
-              <span className="badge badge-info mono">grp: {activeEntity.grp}</span>
-              <span className="badge mono">mime: {activeEntity.mimeType}</span>
-              <span className="badge mono">owner: {shortAddress(activeEntity.owner)}</span>
               {activeEntity.gate ? (
-                <span className="badge badge-warn mono">
-                  locked folder on {CHAINS[activeEntity.gate.chainId]?.shortName ?? activeEntity.gate.chainId}:
-                  {shortAddress(activeEntity.gate.tokenAddress)} ≥ {activeEntity.gate.threshold}
+                <span className="badge badge-warn">
+                  🔒 Locked folder — needs its token to open
                 </span>
               ) : (
                 <span className="badge badge-ok">🌐 Open to everyone</span>
               )}
+              <details>
+                <summary style={{ cursor: "pointer", fontSize: 11, opacity: 0.8 }}>
+                  File details (techy)
+                </summary>
+                <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                  <span className="badge mono">file id: {shortKey(activeEntity.key)}</span>
+                  <span className="badge badge-info mono">kind: {activeEntity.grp}</span>
+                  <span className="badge mono">format: {activeEntity.mimeType}</span>
+                  <span className="badge mono">shared by: {shortAddress(activeEntity.owner)}</span>
+                  {activeEntity.gate && (
+                    <span className="badge badge-warn mono">
+                      locked on {CHAINS[activeEntity.gate.chainId]?.shortName ?? activeEntity.gate.chainId}:{" "}
+                      {shortAddress(activeEntity.gate.tokenAddress)} ≥ {activeEntity.gate.threshold}
+                    </span>
+                  )}
+                </span>
+              </details>
             </div>
             <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
               {activeApps.map((appId) => (
@@ -329,7 +348,33 @@ export default function PlanetVisualizerApp() {
                   {APP_CATALOG[appId].glyph} Open in {APP_CATALOG[appId].name}
                 </button>
               ))}
+              <button
+                type="button"
+                className="w98-button w98-button-sm"
+                onClick={async () => {
+                  const targetAppId = activeApps[0] ?? "explorer";
+                  const url = new URL(window.location.href);
+                  url.search = "";
+                  url.searchParams.set("app", targetAppId);
+                  url.searchParams.set("entityKey", activeEntity.key);
+                  if (activeEntity.gateKey) url.searchParams.set("gateKey", activeEntity.gateKey);
+                  if (targetAppId === "haven-trade") url.searchParams.set("tab", "mint");
+                  try {
+                    await navigator.clipboard.writeText(url.toString());
+                    setLinkMsg(`Link copied — it opens this file in ${APP_CATALOG[targetAppId].name}.`);
+                  } catch {
+                    setLinkMsg("Couldn't copy the link automatically.");
+                  }
+                }}
+              >
+                🔗 Copy link
+              </button>
             </div>
+            {linkMsg && (
+              <div role="status" aria-live="polite" style={{ fontSize: 11, marginTop: 6, opacity: 0.85 }}>
+                {linkMsg}
+              </div>
+            )}
           </fieldset>
         )}
       </div>

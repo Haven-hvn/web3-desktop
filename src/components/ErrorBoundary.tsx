@@ -73,21 +73,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <p style={{ margin: 0 }}>
               {chunkError
                 ? "This part failed to load — usually a momentary network hiccup, or the desktop was just updated. Retrying usually fixes it."
-                : "An unexpected error occurred inside this component. Your desktop session is still intact."}
+                : "Something went wrong in this window. Your desktop session is still intact."}
             </p>
-            <div
-              className="w98-panel mono"
-              style={{
-                padding: 8,
-                fontSize: 11,
-                background: "var(--theme-surface-variant, #fff)",
-                overflowWrap: "anywhere",
-                maxHeight: 96,
-                overflowY: "auto",
-              }}
-            >
-              {error.message || String(error)}
-            </div>
+            <details>
+              <summary style={{ cursor: "pointer", fontSize: 11, opacity: 0.8 }}>
+                Error details (for reporting)
+              </summary>
+              <div
+                className="w98-panel mono"
+                style={{
+                  padding: 8,
+                  marginTop: 6,
+                  fontSize: 11,
+                  background: "var(--theme-surface-variant, #fff)",
+                  overflowWrap: "anywhere",
+                  maxHeight: 96,
+                  overflowY: "auto",
+                }}
+              >
+                {error.message || String(error)}
+              </div>
+            </details>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button type="button" className="w98-button" onClick={this.handleRetry}>
                 Retry

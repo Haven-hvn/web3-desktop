@@ -144,7 +144,7 @@ export function ClippySprite({
       </svg>
 
       {unreadCount > 0 && (
-        <span className="clippy-unread-badge" title={`${unreadCount} unread message(s)`}>
+        <span className="clippy-unread-badge" title={`${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`}>
           {unreadCount > 9 ? "9+" : unreadCount}
         </span>
       )}

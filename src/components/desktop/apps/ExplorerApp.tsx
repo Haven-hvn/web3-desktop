@@ -206,7 +206,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           setFilterKind("gate");
           setFilterValue(g.gateKey);
         }}
-        title={`${label} • ${g.uniqueUploaders.length} uploader(s) • ${g.entities.length} file(s)`}
+        title={`${label} • ${g.uniqueUploaders.length} uploader${g.uniqueUploaders.length === 1 ? "" : "s"} • ${g.entities.length} file${g.entities.length === 1 ? "" : "s"}`}
       >
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {icon} {label}
@@ -671,7 +671,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
 
       <div className="app-statusbar">
         <span>
-          {filtered.length} file(s) · {myDaos.length} folder(s) you can open · {lockedDaos.length} locked ·{" "}
+          {filtered.length} file{filtered.length === 1 ? "" : "s"} · {myDaos.length} folder{myDaos.length === 1 ? "" : "s"} you can open · {lockedDaos.length} locked ·{" "}
           {scanStatus}
         </span>
         <div style={{ display: "flex", gap: 5 }}>

@@ -118,7 +118,7 @@ export default function MicrostoreApp() {
       </div>
 
       <div className="app-statusbar">
-        <span>{results.length} app(s)</span>
+        <span>{results.length} app{results.length === 1 ? "" : "s"}</span>
         <span>{installedIds.size} on your desktop</span>
       </div>
     </div>

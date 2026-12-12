@@ -106,7 +106,7 @@ export function Taskbar({
         <button
           type="button"
           className="tray-button"
-          title={`Wallet — ${unlockedKeys.length} folder(s) unlocked` }
+          title={`Wallet — ${unlockedKeys.length} folder${unlockedKeys.length === 1 ? "" : "s"} unlocked`}
           aria-label="Wallet"
           onClick={() => onOpenApp("wallet")}
         >

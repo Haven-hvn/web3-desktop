@@ -45,7 +45,7 @@ export default function WalletApp() {
       <div className="app-header-bar">
         <strong>🔑 Wallet</strong>
         <span className="badge" style={{ marginLeft: "auto" }}>
-          {unlockedKeys.length} folder(s) unlocked
+          {unlockedKeys.length} folder{unlockedKeys.length === 1 ? "" : "s"} unlocked
         </span>
       </div>
 

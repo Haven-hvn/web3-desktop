@@ -30,7 +30,7 @@ export default function AboutApp() {
             <li>
               <strong>Locked folders need a token.</strong> If you hold the token a folder asks
               for, connect your wallet and unlock that folder <strong>once</strong> — it stays
-              unlocked in every window until you forget it.
+              unlocked in every window here.
             </li>
             <li>
               <strong>Sharing is one step.</strong> In <em>Share Files</em> you pick a file and
@@ -38,7 +38,8 @@ export default function AboutApp() {
             </li>
             <li>
               <strong>Your keys stay yours.</strong> Unlocking happens between your wallet and a
-              small helper service; the key itself never leaves this browser tab&apos;s device.
+              small helper service; the unlocked key is then shared only with the app windows
+              open here.
             </li>
           </ul>
         </fieldset>
@@ -61,7 +62,7 @@ export default function AboutApp() {
             <div style={{ opacity: 0.75, fontSize: 11, marginTop: 4 }}>
               Keyboard: Tab through icons and buttons, Enter/Space opens, Esc closes the
               Start menu, double-click a title bar to maximize, and <code>/</code> jumps to
-              search in My Files and Share Files.
+              search in My Files, Share Files, Music &amp; Video and Trade.
             </div>
           </div>
         </fieldset>
@@ -74,7 +75,7 @@ export default function AboutApp() {
               Shelf status:{" "}
               {arkivProbe?.online
                 ? `online — block #${arkivProbe.blockNumber?.toLocaleString()}, ${arkivProbe.entityCount?.toLocaleString()} records`
-                : "offline / probing"}
+                : "couldn't connect"}
             </div>
             <div>Unlock helper (canister): {config.havenAolCanisterId}</div>
             <div>App windows in this desktop share one wallet session and one unlock cache.</div>

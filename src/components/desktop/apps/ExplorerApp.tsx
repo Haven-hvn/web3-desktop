@@ -319,7 +319,13 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           type="button"
           className="w98-button w98-button-sm"
           disabled={checkingGates}
-          onClick={() => void recheckGateMemberships()}
+          onClick={() => {
+            if (!wallet.address) {
+              setActionMsg("Connect your wallet (or peek at an address) first — folder checks compare against your token balances.");
+              return;
+            }
+            void recheckGateMemberships();
+          }}
           title="Re-check your token balances for every folder"
         >
           {checkingGates ? "Checking…" : "🪪 Check my folders"}

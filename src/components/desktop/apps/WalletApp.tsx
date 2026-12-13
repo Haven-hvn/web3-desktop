@@ -46,6 +46,10 @@ export default function WalletApp() {
   };
 
   const handleCheckAllGates = async () => {
+    if (!wallet.address) {
+      setMsg("Connect your wallet (or peek at an address) first — folder checks compare against your token balances.");
+      return;
+    }
     setMsg("Checking your tokens for every folder…");
     await recheckGateMemberships();
     setMsg("Done checking.");

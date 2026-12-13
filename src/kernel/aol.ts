@@ -169,6 +169,24 @@ async function createCanisterActor(config: HavenOsConfig) {
   });
 }
 
+/**
+ * Race a canister call against a hard timeout: the ICP agent has no
+ * built-in request timeout, so a hung endpoint would strand Status
+ * probes and unlock flows indefinitely. The underlying request may
+ * still settle in the background (harmless — callers have moved on).
+ */
+async function withCanisterTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s — please try again.`)), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export async function probeHavenAolCanister(config: HavenOsConfig): Promise<{
   online: boolean;
   canisterEpoch: number | null;
@@ -178,7 +196,7 @@ export async function probeHavenAolCanister(config: HavenOsConfig): Promise<{
   const t0 = performance.now();
   try {
     const actor = await createCanisterActor(config);
-    const epochBig = (await actor.getCurrentEpoch()) as bigint;
+    const epochBig = (await withCanisterTimeout(actor.getCurrentEpoch(), 8000, "Unlock helper check")) as bigint;
     return {
       online: true,
       canisterEpoch: Number(epochBig),
@@ -243,7 +261,7 @@ export async function unlockGateEpochV3(args: {
     eip712VerifyingContract: args.config.havenAolVerifyingContract,
   };
 
-  const result = (await actor.requestDecryptionKeyV3(req)) as
+  const result = (await withCanisterTimeout(actor.requestDecryptionKeyV3(req), 30000, "Unlock helper")) as
     | { ok: { encrypted_key: Uint8Array | number[]; verification_key: Uint8Array | number[] } }
     | { err: Record<string, unknown> };
 

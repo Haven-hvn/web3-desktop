@@ -229,7 +229,16 @@ export class ClippyEngine {
 
   async start(): Promise<void> {
     if (this.destroyed) return;
-    if (this.state.status === "initializing" || this.state.status === "ready") return;
+    // "connecting_room" matters: it lasts seconds (XMTP client ready, room
+    // join pending), and widget + Shoutbox surfaces can both call start()
+    // in that window — a second run would create a duplicate Gun instance
+    // and double every presence timer/subscription on this engine.
+    if (
+      this.state.status === "initializing" ||
+      this.state.status === "connecting_room" ||
+      this.state.status === "ready"
+    )
+      return;
 
     this.setState({
       status: "initializing",

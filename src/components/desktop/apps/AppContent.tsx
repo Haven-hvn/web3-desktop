@@ -132,6 +132,7 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const [retryKey, setRetryKey] = useState(0);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeSlow, setIframeSlow] = useState(false);
+  const [appOffline, setAppOffline] = useState(false);
 
   // If opening takes unusually long, say so plainly and offer the way out
   // right here (cross-origin frames give us no load error to show).
@@ -145,6 +146,7 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const reloadIframe = () => {
     setIframeLoaded(false);
     setIframeSlow(false);
+    setAppOffline(false);
     setRetryKey((k) => k + 1);
   };
 
@@ -212,6 +214,49 @@ export function AppContent({ window: win, app }: AppContentProps) {
     sendOpenEntity();
   }, [sendOpenEntity]);
 
+  // Offline probe: a framed app whose page is gone (e.g. an unpublished or
+  // lapsed domain answering a bare "404 / Short URL not found") otherwise
+  // shows that raw gateway text inside the window with no way out. The app
+  // hosts answer CORS `*`, so a plain probe can confirm HTTP >= 400 and swap
+  // in a friendly panel. Any probe failure (CORS, network, timeout) is
+  // inconclusive and changes nothing — a working app is never blocked.
+  useEffect(() => {
+    if (!isIframe || !baseUrl) return;
+    let cancelled = false;
+    let probeUrl: string;
+    try {
+      const u = new URL(baseUrl, window.location.href);
+      u.search = "";
+      u.hash = "";
+      probeUrl = u.toString();
+    } catch {
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10_000);
+    void (async () => {
+      try {
+        const res = await fetch(probeUrl, {
+          method: "GET",
+          cache: "no-store",
+          credentials: "omit",
+          signal: controller.signal,
+        });
+        void res.body?.cancel().catch(() => undefined);
+        if (!cancelled && res.status >= 400) setAppOffline(true);
+      } catch {
+        // Inconclusive — leave the iframe and its slow-load guidance alone.
+      } finally {
+        window.clearTimeout(timer);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isIframe, baseUrl, retryKey]);
+
   if (isIframe) {
     return (
       <div className="app-iframe-wrap" style={{ position: "relative" }}>
@@ -223,9 +268,11 @@ export function AppContent({ window: win, app }: AppContentProps) {
           <button type="button" className="w98-button w98-button-sm" onClick={reloadIframe}>
             ↻ Reload
           </button>
-          <a href={iframeSrc || baseUrl} target="_blank" rel="noopener noreferrer">
-            Open in new tab ↗
-          </a>
+          {!appOffline && (
+            <a href={iframeSrc || baseUrl} target="_blank" rel="noopener noreferrer">
+              Open in new tab ↗
+            </a>
+          )}
         </div>
         {/*
           sandbox residual risk (Slice 2): allow-scripts and allow-same-origin are combined
@@ -275,6 +322,38 @@ export function AppContent({ window: win, app }: AppContentProps) {
                   </a>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+        {appOffline && (
+          <div
+            role="alert"
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "grid",
+              placeItems: "center",
+              background: "var(--theme-surface-variant, #c0c0c0)",
+              zIndex: 3,
+              textAlign: "center",
+              padding: 16,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 28 }} aria-hidden="true">{app.glyph}</div>
+              <div style={{ marginTop: 6 }}>
+                {app.name} isn&apos;t online right now
+              </div>
+              <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2, maxWidth: 340 }}>
+                This app&apos;s page couldn&apos;t be reached — it may be offline or not
+                published yet. Everything else on the desktop still works. Try reloading
+                in a bit.
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <button type="button" className="w98-button w98-button-sm w98-button-primary" onClick={reloadIframe}>
+                  ↻ Reload
+                </button>
+              </div>
             </div>
           </div>
         )}

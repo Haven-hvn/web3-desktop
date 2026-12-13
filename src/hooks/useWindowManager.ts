@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer } from "react";
 import { APP_CATALOG, type AppDefinition, type AppId } from "../config/apps";
 
 export interface WindowGeometry {
@@ -189,6 +189,144 @@ function reducer(state: WindowManagerState, action: WindowManagerAction): Window
   }
 }
 
+// --- Session restore --------------------------------------------------------
+// A desktop that forgets every open window on reload makes returning users
+// rebuild their workspace from scratch each visit. Persist the open windows
+// (app, geometry, launch params) on this device and restore them on the next
+// load. Dialogs (install/shutdown) and link apps are never persisted — they
+// are transient, not workspace. Capped so a restored session can't bury a
+// returning user (or their bandwidth) under a dozen cold iframes.
+const OPEN_WINDOWS_STORAGE_KEY = "haven-os:open-windows:v1";
+const RESTORE_MAX_WINDOWS_DESKTOP = 6;
+const RESTORE_MAX_WINDOWS_MOBILE = 3;
+const NON_RESTORABLE_APPS: ReadonlySet<string> = new Set(["install", "shutdown"]);
+
+interface PersistedWindow {
+  id: string;
+  appId: string;
+  title?: unknown;
+  x?: unknown;
+  y?: unknown;
+  width?: unknown;
+  height?: unknown;
+  minimized?: unknown;
+  maximized?: unknown;
+  restore?: Partial<WindowGeometry> | undefined;
+  launchParams?: WindowLaunchParams | undefined;
+  zIndex?: unknown;
+}
+
+function finiteNumber(v: unknown, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+function sanitizeLaunchParams(raw: unknown): WindowLaunchParams | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const src = raw as Record<string, unknown>;
+  const out: WindowLaunchParams = {};
+  for (const k of ["gateKey", "entityKey", "tab", "token"] as const) {
+    const v = src[k];
+    if (typeof v === "string" && v) out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function restorableWindow(
+  w: PersistedWindow,
+  installedIds: Set<string> | undefined,
+  seenIds: Set<string>,
+): WindowInstance | null {
+  if (typeof w?.id !== "string" || !w.id || seenIds.has(w.id)) return null;
+  if (typeof w.appId !== "string" || !(w.appId in APP_CATALOG)) return null;
+  if (NON_RESTORABLE_APPS.has(w.appId)) return null;
+  const app = APP_CATALOG[w.appId as AppId];
+  if (app.render.kind === "link") return null;
+  if (installedIds && installedIds.size > 0 && !installedIds.has(w.appId)) return null;
+  seenIds.add(w.id);
+  const restoreRaw = w.restore && typeof w.restore === "object" ? w.restore : undefined;
+  return {
+    id: w.id,
+    appId: w.appId as AppId,
+    title: typeof w.title === "string" && w.title ? w.title : app.windowTitle ?? app.name,
+    x: finiteNumber(w.x, 96),
+    y: finiteNumber(w.y, 40),
+    width: Math.max(280, finiteNumber(w.width, app.width)),
+    height: Math.max(220, finiteNumber(w.height, app.height)),
+    minimized: w.minimized === true,
+    maximized: w.maximized === true,
+    restore: restoreRaw
+      ? {
+          x: finiteNumber(restoreRaw.x, 80),
+          y: finiteNumber(restoreRaw.y, 50),
+          width: Math.max(280, finiteNumber(restoreRaw.width, 760)),
+          height: Math.max(220, finiteNumber(restoreRaw.height, 500)),
+        }
+      : undefined,
+    launchParams: sanitizeLaunchParams(w.launchParams),
+    zIndex: finiteNumber(w.zIndex, 10),
+  };
+}
+
+function loadPersistedWindows(
+  installedIds: Set<string> | undefined,
+  viewportWidth: number,
+): WindowManagerState {
+  const empty: WindowManagerState = { windows: [], activeWindowId: null, zCounter: 10 };
+  try {
+    const raw = localStorage.getItem(OPEN_WINDOWS_STORAGE_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw) as { windows?: PersistedWindow[] };
+    if (!Array.isArray(parsed.windows)) return empty;
+    const cap = viewportWidth < 640 ? RESTORE_MAX_WINDOWS_MOBILE : RESTORE_MAX_WINDOWS_DESKTOP;
+    const seenIds = new Set<string>();
+    const windows = parsed.windows
+      .map((w) => restorableWindow(w, installedIds, seenIds))
+      .filter((w): w is WindowInstance => w !== null)
+      .sort((a, b) => b.zIndex - a.zIndex)
+      .slice(0, cap)
+      .sort((a, b) => a.zIndex - b.zIndex);
+    if (windows.length === 0) return empty;
+    const active = [...windows].reverse().find((w) => !w.minimized)?.id ?? null;
+    return {
+      windows,
+      activeWindowId: active,
+      zCounter: Math.max(10, ...windows.map((w) => w.zIndex)),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function persistWindows(windows: WindowInstance[]): void {
+  try {
+    const kept = windows.filter(
+      (w) => !NON_RESTORABLE_APPS.has(w.appId) && APP_CATALOG[w.appId]?.render.kind !== "link",
+    );
+    localStorage.setItem(
+      OPEN_WINDOWS_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        windows: kept.map((w) => ({
+          id: w.id,
+          appId: w.appId,
+          title: w.title,
+          x: w.x,
+          y: w.y,
+          width: w.width,
+          height: w.height,
+          minimized: w.minimized,
+          maximized: w.maximized,
+          restore: w.restore,
+          launchParams: w.launchParams,
+          zIndex: w.zIndex,
+        })),
+      }),
+    );
+  } catch {
+    // Storage full/unavailable: session restore is a nicety, never a blocker.
+  }
+}
+
 export interface OpenAppOptions {
   centered?: boolean;
   force?: boolean;
@@ -203,11 +341,18 @@ export function useWindowManager(
   viewport: { width: number; height: number },
   installedIds?: Set<string>,
 ) {
-  const [state, dispatch] = useReducer(reducer, {
-    windows: [],
-    activeWindowId: null,
-    zCounter: 10,
-  });
+  const [state, dispatch] = useReducer(
+    reducer,
+    undefined as unknown as WindowManagerState,
+    () => loadPersistedWindows(installedIds, viewport.width),
+  );
+
+  // Debounced session save: drags/resizes fire many state updates, and the
+  // workspace must be resumable whichever moment the tab goes away.
+  useEffect(() => {
+    const t = window.setTimeout(() => persistWindows(state.windows), 250);
+    return () => window.clearTimeout(t);
+  }, [state.windows]);
 
   const openApp = useCallback(
     (appId: AppId, options: OpenAppOptions = {}) => {

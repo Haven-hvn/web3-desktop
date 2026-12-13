@@ -8,6 +8,7 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/kernel/protocol.test.ts src/kernel/arkiv.test.ts",
     "preview": "vite preview --host"
   },
   "dependencies": {

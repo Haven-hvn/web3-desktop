@@ -779,7 +779,11 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   }, [unlockedKeys]);
 
   useEffect(() => {
-    bridgeHostRef.current?.broadcast("entitiesChanged", entities);
+    // Lightweight payload on purpose: the full entity list is a multi-MB
+    // structured clone per iframe per scan, and every framed app that cares
+    // already re-pulls via haven_getEntities on this event (tunes/bay/trade
+    // ignore the payload; boards/FeetOnFire don't subscribe at all).
+    bridgeHostRef.current?.broadcast("entitiesChanged", { count: entities.length });
   }, [entities]);
 
   return <HavenKernelContext.Provider value={value}>{children}</HavenKernelContext.Provider>;

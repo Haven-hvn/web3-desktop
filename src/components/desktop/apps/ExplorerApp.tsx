@@ -135,9 +135,16 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const [search, setSearch] = useState(persistedUi.search ?? "");
   const searchRef = useRef<HTMLInputElement | null>(null);
 
-  // '/' jumps to the filter box (unless already typing somewhere).
+  // '/' jumps to the filter box (unless already typing somewhere, or this
+  // window isn't the active one — mounted-but-background windows must not
+  // steal keystrokes from the window the user is actually in).
+  const explorerActiveRef = useRef(true);
+  useEffect(() => {
+    explorerActiveRef.current = windowManager.activeWindowId === win.id;
+  }, [windowManager.activeWindowId, win.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!explorerActiveRef.current) return;
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
       if (

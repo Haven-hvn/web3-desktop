@@ -1,18 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_CATALOG, START_MENU_CATEGORIES, type AppCategory } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
+import type { WindowInstance } from "../../../hooks/useWindowManager";
 
 const CATEGORIES: (AppCategory | "All")[] = ["All", ...START_MENU_CATEGORIES, "More Ideas"];
 
-export default function MicrostoreApp() {
+export default function MicrostoreApp({ window: win }: { window: WindowInstance }) {
   const [category, setCategory] = useState<AppCategory | "All">("All");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement | null>(null);
 
-  // '/' jumps to the search box (unless already typing somewhere) — same
-  // shortcut as My Files, Share Files and Music & Video.
+  // '/' jumps to the search box (unless already typing somewhere, or this
+  // window isn't active — background windows must not steal keystrokes).
+  const { installedIds, installApp, uninstallApp, windowManager } = useDesktop();
+  const microstoreActiveRef = useRef(true);
+  useEffect(() => {
+    microstoreActiveRef.current = windowManager.activeWindowId === win.id;
+  }, [windowManager.activeWindowId, win.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!microstoreActiveRef.current) return;
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
       if (
@@ -29,7 +36,6 @@ export default function MicrostoreApp() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const { installedIds, installApp, uninstallApp, windowManager } = useDesktop();
   // Uninstall removes the icon and closes open windows — a stray click
   // shouldn't do that. First click arms the button, second click confirms.
   const [confirmUninstallId, setConfirmUninstallId] = useState<string | null>(null);

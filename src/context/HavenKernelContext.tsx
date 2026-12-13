@@ -568,16 +568,28 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   const gates = useMemo(() => buildGateDirectory(entities), [entities]);
   const unlockedKeys = useMemo(() => Object.values(unlockedMap), [unlockedMap]);
 
+  // Gate inspections fan out to public RPCs (4 reads per gate): batch them
+  // 4 gates at a time instead of firing every gated folder in parallel,
+  // which on a large shelf self-inflicts rate limiting at startup/recheck.
+  const inspectGatesBatched = useCallback(
+    async (list: GateDirectoryEntry[], force = false) => {
+      for (let i = 0; i < list.length; i += 4) {
+        await Promise.allSettled(list.slice(i, i + 4).map((g) => inspectGate(g.gate!, force)));
+      }
+    },
+    [inspectGate],
+  );
+
   const recheckGateMemberships = useCallback(async () => {
     const gated = gates.filter((g) => g.gate && !g.isPublic);
     if (gated.length === 0) return;
     setCheckingGates(true);
     try {
-      await Promise.allSettled(gated.map((g) => inspectGate(g.gate!, true)));
+      await inspectGatesBatched(gated, true);
     } finally {
       setCheckingGates(false);
     }
-  }, [gates, inspectGate]);
+  }, [gates, inspectGatesBatched]);
 
   // Automatically resolve token metadata & connected/watch wallet DAO membership for every discovered gate
   useEffect(() => {
@@ -585,13 +597,13 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     if (gated.length === 0) return;
     let cancelled = false;
     setCheckingGates(true);
-    Promise.allSettled(gated.map((g) => inspectGate(g.gate!))).finally(() => {
+    inspectGatesBatched(gated).finally(() => {
       if (!cancelled) setCheckingGates(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [gates, wallet.address, inspectGate]);
+  }, [gates, wallet.address, inspectGatesBatched]);
 
   const value = useMemo<HavenKernelValue>(
     () => ({

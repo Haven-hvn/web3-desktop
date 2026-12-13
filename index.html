@@ -12,6 +12,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Warm TLS/DNS for the iframe apps + shelf RPC so first opens are faster. -->
+    <link rel="preconnect" href="https://haven-tunes.pinme.dev" />
+    <link rel="preconnect" href="https://haven-bay.pinme.dev" />
+    <link rel="preconnect" href="https://fairhaven.pinme.dev" />
+    <link rel="preconnect" href="https://redhaven.pinme.dev" />
+    <link rel="preconnect" href="https://feetonfire.pinme.dev" />
+    <link rel="preconnect" href="https://haven-trade.pinme.dev" />
+    <link rel="preconnect" href="https://rpc.rabdi.db-chain.testnet.arkiv.network" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23000080'/><text x='50' y='72' font-size='62' text-anchor='middle'>💾</text></svg>" />
     <title>Desktop 98 — your files, music, boards & games</title>
   </head>
@@ -19,12 +27,25 @@
     <!-- Static first paint while the JS bundle loads (React replaces #root
          content on mount). Without this, slow connections show a white void. -->
     <div id="root">
-      <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#008080;color:#fff;font-family:Tahoma,Geneva,sans-serif;text-align:center;padding:24px">
+      <div id="boot-splash" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#008080;color:#fff;font-family:Tahoma,Geneva,sans-serif;text-align:center;padding:24px">
         <div style="font-size:44px" aria-hidden="true">🪐</div>
         <div style="font-size:22px;font-weight:bold;letter-spacing:1px">Desktop 98</div>
         <div style="font-size:12px;opacity:.85;font-family:ui-monospace,Menlo,monospace">Loading your desktop…</div>
+        <div id="boot-stalled-hint" style="display:none;font-size:12px;opacity:.9;max-width:420px;line-height:1.5">
+          Still loading… if this keeps happening, hard-refresh the page (Ctrl/Cmd + Shift + R).
+        </div>
       </div>
     </div>
+    <script>
+      // If the bundle never mounts (e.g. a stale cached index pointing at a
+      // vanished chunk), say something useful instead of spinning forever.
+      setTimeout(function () {
+        if (document.getElementById('boot-splash')) {
+          var hint = document.getElementById('boot-stalled-hint');
+          if (hint) hint.style.display = 'block';
+        }
+      }, 12000);
+    </script>
     <noscript><p style="font-family:sans-serif;padding:2rem">Desktop 98 needs JavaScript turned on. Please enable it and reload — your files and unlocks will be right where you left them.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

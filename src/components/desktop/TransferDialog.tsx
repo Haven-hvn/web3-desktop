@@ -270,6 +270,18 @@ export function TransferDialog() {
             {primary.appId && APP_CATALOG[primary.appId as AppId] && (
               <span className="badge">{APP_CATALOG[primary.appId as AppId].name}</span>
             )}
+            {/* A transfer whose app window closed mid-flight never reports
+                again; dismissing just this one beats clearing them all. */}
+            <button
+              type="button"
+              className="w98-button w98-button-sm"
+              style={{ padding: "0 4px", minWidth: 0, marginLeft: "auto" }}
+              onClick={() => dismissTransfer(primary.id)}
+              title="Dismiss this transfer"
+              aria-label={`Dismiss ${primary.label}`}
+            >
+              ✕
+            </button>
           </div>
           <div className="transfer-route">
             From &lsquo;{fromLabel}&rsquo; to &lsquo;{toLabel}&rsquo;

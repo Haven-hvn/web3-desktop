@@ -36,6 +36,15 @@ export default function WalletApp() {
     }
   };
 
+  const handleWatch = () => {
+    setMsg(null);
+    try {
+      setWatchAddress(watchInput);
+    } catch {
+      setMsg("That doesn't look like a wallet address.");
+    }
+  };
+
   const handleCheckAllGates = async () => {
     setMsg("Checking your tokens for every folder…");
     await recheckGateMemberships();
@@ -95,19 +104,15 @@ export default function WalletApp() {
                   aria-label="Address to peek at"
                   value={watchInput}
                   onChange={(e) => setWatchInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && watchInput.trim()) handleWatch();
+                  }}
                 />
                 <button
                   type="button"
                   className="w98-button"
                   disabled={!watchInput.trim()}
-                  onClick={() => {
-                    setMsg(null);
-                    try {
-                      setWatchAddress(watchInput);
-                    } catch (err) {
-                      setMsg("That doesn't look like a wallet address.");
-                    }
-                  }}
+                  onClick={handleWatch}
                 >
                   View folders
                 </button>

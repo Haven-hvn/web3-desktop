@@ -16,7 +16,13 @@ export function Workspace() {
   const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const winDRef = useRef<{ ids: string[] } | null>(null);
-  const [clippyVisible, setClippyVisible] = useState(() => config.clippyEnabled);
+  // On narrow screens windows go fullscreen, so a bottom-right Clippy
+  // overlays the app itself (e.g. the dance game's right touch zones).
+  // Start hidden there; the taskbar tray button (or the Settings toggle,
+  // via the effect below) brings it back.
+  const [clippyVisible, setClippyVisible] = useState(
+    () => config.clippyEnabled && viewport.width >= 640,
+  );
   // Saving the Chat Helper setting should take effect now, not next reload.
   // Manual taskbar toggles don't touch config, so they are not overridden.
   useEffect(() => {

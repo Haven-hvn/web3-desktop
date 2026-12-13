@@ -364,9 +364,13 @@ export function classifyGateStanding(
 export function formatTokenAmount(raw: bigint | undefined, decimals: number): string {
   if (raw === undefined) return "—";
   if (decimals <= 0) return raw.toString();
-  const base = 10n ** BigInt(Math.min(decimals, 18));
+  // Use the token's real decimals (some tokens use >18): capping the scale
+  // at 18 inflated the whole part by 10^(decimals-18). Only the displayed
+  // fraction is truncated, to 3 digits.
+  const places = Math.min(decimals, 255);
+  const base = 10n ** BigInt(places);
   const whole = raw / base;
-  const frac = (raw % base).toString().padStart(Math.min(decimals, 18), "0").slice(0, 3).replace(/0+$/, "");
+  const frac = (raw % base).toString().padStart(places, "0").slice(0, 3).replace(/0+$/, "");
   return frac ? `${whole.toString()}.${frac}` : whole.toString();
 }
 

@@ -188,6 +188,19 @@ export function Workspace() {
     next?.focus();
   };
 
+  // Releasing the pointer outside the workspace never reaches
+  // onDesktopPointerUp — clear any in-progress marquee at the window level
+  // (bubbling order runs the workspace handler, with hit-testing, first).
+  useEffect(() => {
+    const clear = () => setMarquee(null);
+    window.addEventListener("pointerup", clear);
+    window.addEventListener("pointercancel", clear);
+    return () => {
+      window.removeEventListener("pointerup", clear);
+      window.removeEventListener("pointercancel", clear);
+    };
+  }, []);
+
   const onDesktopPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!marquee) return;
     const rect = workspaceRef.current?.getBoundingClientRect();

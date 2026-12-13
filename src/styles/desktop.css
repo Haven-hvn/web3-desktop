@@ -270,6 +270,16 @@
   gap: 5px;
 }
 
+.offline-banner {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--theme-on-surface-variant);
+  background: var(--theme-surface-variant);
+  border-top: 1px solid var(--theme-border-dark);
+}
+
 .start-button {
   font-weight: bold;
 }

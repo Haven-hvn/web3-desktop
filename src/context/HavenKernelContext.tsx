@@ -521,6 +521,17 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshUniverse]);
 
+  // Reconnect recovery: when the browser comes back online (tunnel exit,
+  // Wi-Fi drop, laptop sleep), rescan the shelf right away instead of
+  // leaving the user on stale data until they find a Refresh button.
+  useEffect(() => {
+    const onOnline = () => {
+      void refreshUniverse();
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [refreshUniverse]);
+
   const clearLocalArkivCache = useCallback(() => {
     clearArkivCache();
     setEntities([]);

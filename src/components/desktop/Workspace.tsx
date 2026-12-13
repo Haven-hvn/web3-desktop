@@ -16,6 +16,19 @@ export function Workspace() {
     useHavenKernel();
   const canInstallPwa = usePwaInstallAvailable();
   const [startMenuOpen, setStartMenuOpen] = useState(false);
+  const [browserOnline, setBrowserOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  useEffect(() => {
+    const on = () => setBrowserOnline(true);
+    const off = () => setBrowserOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const winDRef = useRef<{ ids: string[] } | null>(null);
   // On narrow screens windows go fullscreen, so a bottom-right Clippy
@@ -451,6 +464,13 @@ export function Workspace() {
         visible={clippyVisible}
         onHide={() => setClippyVisible(false)}
       />
+
+      {!browserOnline && (
+        <div className="offline-banner" role="status">
+          📴 You&apos;re offline — shared files may not load. Anything already open keeps
+          working where it can; the shelf refreshes itself when you reconnect.
+        </div>
+      )}
 
       <Taskbar
         startMenuOpen={startMenuOpen}

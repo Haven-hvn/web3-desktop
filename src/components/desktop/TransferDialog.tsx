@@ -156,6 +156,7 @@ export function TransferDialog() {
       <button
         type="button"
         className="w98-button transfer-minimized-pill"
+        aria-live="polite"
         onClick={() => {
           setHidden(false);
           requestAnimationFrame(() =>
@@ -231,7 +232,7 @@ export function TransferDialog() {
       >
         <div className="w98-title-bar-text">
           <span>{primary.direction === "upload" ? "📤" : "📥"}</span>
-          <span>{title}</span>
+          <span aria-live="polite">{title}</span>
         </div>
         <div className="w98-title-bar-controls">
           <button

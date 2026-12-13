@@ -67,8 +67,18 @@ export function Workspace() {
           const ids = winDRef.current.ids.filter((id) =>
             windowManager.windows.some((w) => w.id === id),
           );
-          winDRef.current = null;
-          ids.forEach((id) => windowManager.restoreWindow(id));
+          const allVisible =
+            ids.length > 0 &&
+            ids.every((id) => !windowManager.windows.find((w) => w.id === id)?.minimized);
+          if (allVisible) {
+            winDRef.current = {
+              ids: windowManager.windows.filter((w) => !w.minimized).map((w) => w.id),
+            };
+            windowManager.minimizeAll();
+          } else {
+            winDRef.current = null;
+            ids.forEach((id) => windowManager.restoreWindow(id));
+          }
         } else {
           const visible = windowManager.windows.filter((w) => !w.minimized);
           if (visible.length > 0) {

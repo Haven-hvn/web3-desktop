@@ -39,6 +39,27 @@ export function Workspace() {
     }
   }, [windowManager]);
 
+  // Shrinking the browser can strand windows off-screen (title bar
+  // unreachable). Clamp every non-maximized window back into view.
+  useEffect(() => {
+    const { width: vw, height: vh } = viewport;
+    for (const w of windowManager.windows) {
+      if (w.maximized) continue;
+      const width = Math.min(w.width, Math.max(280, vw - 16));
+      const height = Math.min(w.height, Math.max(220, vh - 64));
+      const x = Math.max(8, Math.min(w.x, Math.max(8, vw - width - 8)));
+      const y = Math.max(0, Math.min(w.y, Math.max(0, vh - height - 48)));
+      if (width !== w.width || height !== w.height) {
+        windowManager.resizeWindow(w.id, { x, y, width, height });
+      } else if (x !== w.x || y !== w.y) {
+        windowManager.moveWindow(w.id, x, y);
+      }
+    }
+    // viewport metrics only; windowManager identity changes per state update
+    // and would re-run this on every window operation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewport.width, viewport.height]);
+
   const rowsPerColumn = Math.max(4, Math.floor((viewport.height - 64) / 86));
 
   const desktopApps = useMemo(

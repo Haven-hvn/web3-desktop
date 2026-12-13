@@ -27,9 +27,12 @@ export const DesktopIcons = memo(function DesktopIcons({
 }: DesktopIconsProps) {
   const cellW = 86;
   const cellH = 84;
-  // Touch has no reliable double-tap, so a single tap opens there; mouse keeps
-  // the classic double-click (single click just selects, like it did in '98).
+  // Touch has no reliable double-tap, so a single tap opens there. With a
+  // mouse, the first click selects (like '98) and a click on the already
+  // selected icon opens it — no strict double-click timing to miss, and a
+  // real double-click still works via onDoubleClick below.
   const lastPointerType = useRef<string>("");
+  const wasSelectedRef = useRef(false);
   const [menu, setMenu] = useState<{ app: AppDefinition; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -77,6 +80,9 @@ export const DesktopIcons = memo(function DesktopIcons({
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>, app: AppDefinition) => {
     e.stopPropagation();
     lastPointerType.current = e.pointerType;
+    // Capture selection BEFORE this click toggles it: a click landing on an
+    // icon that was already selected means "open it" (see onClick).
+    wasSelectedRef.current = selection.has(app.id) && !e.ctrlKey && !e.metaKey;
     onToggleSelect(app.id, e.ctrlKey || e.metaKey);
   };
 
@@ -101,7 +107,7 @@ export const DesktopIcons = memo(function DesktopIcons({
             }}
             onPointerDown={(e) => handlePointerDown(e, app)}
             onClick={() => {
-              if (lastPointerType.current === "touch") onOpen(app);
+              if (lastPointerType.current === "touch" || wasSelectedRef.current) onOpen(app);
             }}
             onDoubleClick={() => onOpen(app)}
             onContextMenu={(e) => {
@@ -119,7 +125,7 @@ export const DesktopIcons = memo(function DesktopIcons({
                 onOpen(app);
               }
             }}
-            title={app.description}
+            title={`${app.description}\nClick again (or double-click) to open.`}
             aria-label={app.name}
           >
             <span className="icon-img" role="img" aria-hidden="true">

@@ -26,16 +26,22 @@ export default function PlanetVisualizerApp() {
   const [linkMsg, setLinkMsg] = useState<string | null>(null);
 
   const sampleEntities = useMemo(() => {
-    // Show a diverse mix of groups (video, board, dance/file, etc.)
+    // Show a diverse mix of groups (video, board, dance/file, etc.), but lead
+    // with files open to everyone: a first-timer's first click shouldn't hit
+    // the "connect a wallet to unlock" wall before seeing the desktop work.
+    const ordered = [
+      ...entities.filter((e) => e.sealedMask === 0),
+      ...entities.filter((e) => e.sealedMask > 0),
+    ];
     const picked: typeof entities = [];
     const seenGroups = new Set<string>();
-    for (const e of entities) {
+    for (const e of ordered) {
       if (!seenGroups.has(e.grp) && picked.length < 8) {
         picked.push(e);
         seenGroups.add(e.grp);
       }
     }
-    for (const e of entities) {
+    for (const e of ordered) {
       if (picked.length >= 10) break;
       if (!picked.includes(e)) picked.push(e);
     }

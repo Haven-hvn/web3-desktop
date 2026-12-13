@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { START_MENU_CATEGORIES, type AppCategory } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
@@ -30,7 +30,6 @@ function categoryGlyph(category: AppCategory): string {
 export function StartMenu({ onClose }: StartMenuProps) {
   const { apps, windowManager, isInstalled } = useDesktop();
   const { wallet } = useHavenKernel();
-  const [openCategory, setOpenCategory] = useState<AppCategory | null>("Your Files");
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,45 +57,19 @@ export function StartMenu({ onClose }: StartMenuProps) {
       document.getElementById("start-menu-button")?.focus();
       return;
     }
-    if (
-      e.key !== "ArrowDown" &&
-      e.key !== "ArrowUp" &&
-      e.key !== "ArrowRight" &&
-      e.key !== "ArrowLeft"
-    )
-      return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const items = Array.from(
       menuRef.current?.querySelectorAll<HTMLButtonElement>("button.w98-menu-item") ?? [],
     );
     if (!items.length) return;
     e.preventDefault();
     const idx = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      const cur = idx === -1 ? (e.key === "ArrowDown" ? -1 : 0) : idx;
-      const next =
-        e.key === "ArrowDown"
-          ? items[(cur + 1) % items.length]
-          : items[(cur - 1 + items.length) % items.length];
-      next?.focus();
-      return;
-    }
-    const current = items[idx];
-    if (!current) return;
-    if (e.key === "ArrowRight" && current.getAttribute("aria-expanded") !== null) {
-      if (current.getAttribute("aria-expanded") === "false") current.click();
-      requestAnimationFrame(() =>
-        menuRef.current
-          ?.querySelector<HTMLButtonElement>(".start-submenu .w98-menu-item")
-          ?.focus(),
-      );
-    }
-    if (e.key === "ArrowLeft" && current.closest(".start-submenu")) {
-      const catBtn = current
-        .closest(".start-menu-category")
-        ?.querySelector<HTMLButtonElement>("button.w98-menu-item");
-      catBtn?.focus();
-      catBtn?.click();
-    }
+    const cur = idx === -1 ? (e.key === "ArrowDown" ? -1 : 0) : idx;
+    const next =
+      e.key === "ArrowDown"
+        ? items[(cur + 1) % items.length]
+        : items[(cur - 1 + items.length) % items.length];
+    next?.focus();
   };
 
   const categoryApps = (cat: AppCategory) => apps.filter((a) => a.category === cat);
@@ -117,53 +90,40 @@ export function StartMenu({ onClose }: StartMenuProps) {
       </div>
 
       <div className="start-menu-content">
+        {/* Flat list: every app is one click away — no flyout submenu to
+            hunt through (categories are just headings now). */}
         <div>
           {START_MENU_CATEGORIES.map((category) => {
             const catApps = categoryApps(category);
-            const isOpen = openCategory === category;
+            if (catApps.length === 0) return null;
             return (
               <div key={category} className="start-menu-category">
-                <button
-                  type="button"
-                  className="w98-menu-item"
-                  role="menuitem"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenCategory(isOpen ? null : category)}
-                >
-                  <span className="menu-glyph" aria-hidden="true">
-                    {categoryGlyph(category)}
-                  </span>
+                <div className="start-menu-heading" aria-hidden="true">
+                  <span className="menu-glyph">{categoryGlyph(category)}</span>
                   <span>{category}</span>
-                  <span className="submenu-arrow" aria-hidden="true">
-                    ▶
-                  </span>
-                </button>
-                {isOpen && (
-                  <div className="start-submenu w98-menu" role="menu">
-                    {catApps.map((app) => (
-                      <button
-                        key={app.id}
-                        type="button"
-                        className="w98-menu-item"
-                        role="menuitem"
-                        onClick={() => {
-                          windowManager.openApp(app.id);
-                          onClose();
-                        }}
-                      >
-                        <span className="menu-glyph" aria-hidden="true">
-                          {app.glyph}
-                        </span>
-                        <span>{app.name}</span>
-                        {!isInstalled(app.id) && (
-                          <span style={{ marginLeft: "auto", fontSize: 10, opacity: 0.65 }}>
-                            install
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                </div>
+                {catApps.map((app) => (
+                  <button
+                    key={app.id}
+                    type="button"
+                    className="w98-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      windowManager.openApp(app.id);
+                      onClose();
+                    }}
+                  >
+                    <span className="menu-glyph" aria-hidden="true">
+                      {app.glyph}
+                    </span>
+                    <span>{app.name}</span>
+                    {!isInstalled(app.id) && (
+                      <span style={{ marginLeft: "auto", fontSize: 10, opacity: 0.65 }}>
+                        install
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
             );
           })}

@@ -31,12 +31,14 @@ export function Taskbar({
   onToggleClippy,
   onShutdown,
 }: TaskbarProps) {
-  const { windowManager, isMobile } = useDesktop();
+  const { windowManager, isMobile, isInstalled } = useDesktop();
   const { arkivProbe, wallet, unlockedKeys } = useHavenKernel();
   const { cycleTheme, theme } = useTheme();
   const clock = useClock();
 
-  const pinned = Object.values(APP_CATALOG).filter((app) => app.pinned);
+  // Only apps actually on this desktop: an uninstalled pin here just pops an
+  // install dialog, and a removed app should leave the bar for good.
+  const pinned = Object.values(APP_CATALOG).filter((app) => app.pinned && isInstalled(app.id));
 
   return (
     <div className="w98-toolbar taskbar">

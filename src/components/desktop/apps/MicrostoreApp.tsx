@@ -8,6 +8,9 @@ export default function MicrostoreApp() {
   const [category, setCategory] = useState<AppCategory | "All">("All");
   const [query, setQuery] = useState("");
   const { installedIds, installApp, uninstallApp, windowManager } = useDesktop();
+  // Uninstall removes the icon and closes open windows — a stray click
+  // shouldn't do that. First click arms the button, second click confirms.
+  const [confirmUninstallId, setConfirmUninstallId] = useState<string | null>(null);
 
   const results = useMemo(() => {
     const all = Object.values(APP_CATALOG).filter((app) => app.category !== "System");
@@ -89,13 +92,40 @@ export default function MicrostoreApp() {
                     Open
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="w98-button w98-button-sm"
-                  onClick={() => (installed ? uninstallApp(app.id) : installApp(app.id))}
-                >
-                  {installed ? "Uninstall" : "Install"}
-                </button>
+                {app.status === "proposed" ? (
+                  <button
+                    type="button"
+                    className="w98-button w98-button-sm"
+                    onClick={() => windowManager.openApp(app.id)}
+                    title="Coming soon — this opens the project page"
+                  >
+                    View project ↗
+                  </button>
+                ) : installed ? (
+                  <button
+                    type="button"
+                    className="w98-button w98-button-sm"
+                    aria-pressed={confirmUninstallId === app.id}
+                    onClick={() => {
+                      if (confirmUninstallId === app.id) {
+                        setConfirmUninstallId(null);
+                        uninstallApp(app.id);
+                      } else {
+                        setConfirmUninstallId(app.id);
+                      }
+                    }}
+                  >
+                    {confirmUninstallId === app.id ? "Really remove?" : "Uninstall"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="w98-button w98-button-sm"
+                    onClick={() => installApp(app.id)}
+                  >
+                    Install
+                  </button>
+                )}
               </div>
             </div>
           );

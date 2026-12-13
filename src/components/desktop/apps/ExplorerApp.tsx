@@ -210,6 +210,29 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const activeGateKeyRef = useRef("");
   activeGateKeyRef.current = selectedGateEntry?.gateKey ?? selectedEntity?.gateKey ?? "";
 
+  // Enter / double-click on a row: open its primary app — unless the file is
+  // locked and its folder isn't unlocked yet, where opening the app just hits
+  // a wall. Point at the Unlock button in the inspector instead.
+  const openEntityPrimary = (entity: HavenEntity) => {
+    const compat = getCompatibleApps(entity).filter((a) => a !== "explorer");
+    const primary = compat[0];
+    if (!primary) return;
+    const locked =
+      entity.sealedMask > 0 && !findUnlockedKey(entity.gate, entity.gate?.epoch);
+    if (locked) {
+      setSelectedKey(entity.key);
+      setActionMsg(
+        "🔒 This file is in a locked folder — unlock it once (button below) and it opens everywhere, including here.",
+      );
+      return;
+    }
+    openWith(primary, {
+      gateKey: entity.gateKey,
+      entityKey: entity.key,
+      ...(primary === "haven-trade" ? { tab: "mint" } : {}),
+    });
+  };
+
   const handleUnlock = async () => {
     if (!activeGate) return;
     const startedFor = activeGateKeyRef.current;
@@ -517,7 +540,10 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                       data-selected={selectedEntity?.key === entity.key}
                       tabIndex={0}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          openEntityPrimary(entity);
+                        } else if (e.key === " ") {
                           e.preventDefault();
                           setSelectedKey(entity.key);
                         } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -537,16 +563,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                         }
                       }}
                       onClick={() => setSelectedKey(entity.key)}
-                      onDoubleClick={() => {
-                        const primary = compat[0];
-                        if (primary) {
-                          openWith(primary, {
-                            gateKey: entity.gateKey,
-                            entityKey: entity.key,
-                            ...(primary === "haven-trade" ? { tab: "mint" } : {}),
-                          });
-                        }
-                      }}
+                      onDoubleClick={() => openEntityPrimary(entity)}
                       style={{ cursor: "pointer" }}
                     >
                       <td style={{ maxWidth: 210, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -706,6 +723,19 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                   >
                     🔗 Copy link
                   </button>
+                  {selectedEntity.sealedMask > 0 &&
+                    selectedEntity.gate &&
+                    !findUnlockedKey(selectedEntity.gate, selectedEntity.gate.epoch) && (
+                      <button
+                        type="button"
+                        className="w98-button w98-button-sm w98-button-primary"
+                        disabled={isUnlockingActive}
+                        onClick={() => void handleUnlock()}
+                        title="One wallet signature unlocks this folder everywhere on this desktop"
+                      >
+                        {isUnlockingActive ? "Unlocking…" : "🔑 Unlock this folder once"}
+                      </button>
+                    )}
                   {getCompatibleApps(selectedEntity)
                     .filter((a) => a !== "explorer")
                     .map((appId) => (
@@ -756,7 +786,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
       <div className="app-statusbar">
         <span>
           {filtered.length} file{filtered.length === 1 ? "" : "s"} · {myDaos.length} folder{myDaos.length === 1 ? "" : "s"} you can open · {lockedDaos.length} locked ·{" "}
-          {scanStatus}
+          {scanStatus} · Enter opens the selected file · / to search
         </span>
         <div style={{ display: "flex", gap: 5 }}>
           <button

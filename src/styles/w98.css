@@ -124,6 +124,15 @@ a {
   border-bottom-color: var(--theme-button-highlight);
 }
 
+/* Touch: 18×16px window buttons are fat-finger territory — enlarge the tap
+   targets (mouse keeps the authentic tiny '98 buttons). */
+@media (pointer: coarse) {
+  .w98-title-button {
+    min-width: 36px;
+    min-height: 32px;
+  }
+}
+
 .w98-window-body {
   flex: 1;
   min-height: 0;

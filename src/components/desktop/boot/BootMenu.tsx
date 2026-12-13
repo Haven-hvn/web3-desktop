@@ -18,8 +18,8 @@ export function BootMenu() {
       // global Enter shortcut must not also fire and override the choice
       // (e.g. Enter on "3. DOS screen" landing on the splash instead).
       if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
-      if (e.key === "1" || e.key === "Enter") setPhase("splash");
-      if (e.key === "2") setPhase("workspace");
+      if (e.key === "1" || e.key === "Enter") setPhase("workspace");
+      if (e.key === "2") setPhase("splash");
       if (e.key === "3") setPhase("bsod");
     };
     window.addEventListener("keydown", onKey);
@@ -42,11 +42,11 @@ export function BootMenu() {
         Locked folders open with your wallet. Everything else just opens.
       </div>
       <div className="boot-divider" />
-      <button type="button" className="boot-option" onClick={() => setPhase("splash")}>
-        1. Start Desktop — connect wallet first
+      <button type="button" className="boot-option" autoFocus onClick={() => setPhase("workspace")}>
+        1. Quick start — look around as guest
       </button>
-      <button type="button" className="boot-option" onClick={() => setPhase("workspace")}>
-        2. Quick start — look around as guest
+      <button type="button" className="boot-option" onClick={() => setPhase("splash")}>
+        2. Start Desktop — connect wallet first
       </button>
       <button type="button" className="boot-option" onClick={() => setPhase("bsod")}>
         3. Retro corner: visit the old DOS screen

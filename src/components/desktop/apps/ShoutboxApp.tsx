@@ -90,12 +90,27 @@ export default function ShoutboxApp() {
 
   const insertMention = (peer: ClippyPeer) => {
     if (peer.isSelf) return;
-    setDraft((current) => `${current}@${shortAddress(peer.address)} `);
+    setDraft((current) => {
+      const prefix = current && !current.endsWith(" ") ? `${current} ` : current;
+      return `${prefix}@${shortAddress(peer.address)} `;
+    });
     inputRef.current?.focus();
   };
 
+  // Older messages render ABOVE the viewport: remember the height before they
+  // are added and shift scrollTop by the growth so the reader stays put.
+  const anchorHeightRef = useRef<number | null>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || anchorHeightRef.current == null) return;
+    el.scrollTop += el.scrollHeight - anchorHeightRef.current;
+    anchorHeightRef.current = null;
+  }, [visibleCount]);
+
   const showOlder = () => {
     pinnedRef.current = false;
+    const el = scrollRef.current;
+    if (el) anchorHeightRef.current = el.scrollHeight;
     setVisibleCount((count) => count + PAGE_SIZE);
   };
 

@@ -1,12 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { APP_CATALOG, type AppId } from "../../../config/apps";
+import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { probeHavenAolCanister } from "../../../kernel/aol";
 import { probeArkiv } from "../../../kernel/arkiv";
 import { probeEvmAndFilecoinChains, type ChainProbeResult } from "../../../kernel/evm";
 import { currentEpochNow, epochSecondsRemaining } from "../../../kernel/protocol";
 
+interface AppProbeResult {
+  appId: AppId;
+  state: "online" | "offline" | "unknown";
+  status?: number;
+}
+
+/** Reachability of one iframe app's page. HTTP >= 400 is a definite "offline"
+ * (e.g. an unpublished/lapsed app domain); a failed fetch is inconclusive —
+ * the app may simply not answer CORS probes from every network. */
+async function probeAppUrl(url: string): Promise<{ state: AppProbeResult["state"]; status?: number }> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 8_000);
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      cache: "no-store",
+      credentials: "omit",
+      signal: controller.signal,
+    });
+    void res.body?.cancel().catch(() => undefined);
+    return res.status >= 400 ? { state: "offline", status: res.status } : { state: "online", status: res.status };
+  } catch {
+    return { state: "unknown" };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export default function AtlasApp() {
   const { config, entities, gates, unlockedKeys } = useHavenKernel();
+  const { windowManager } = useDesktop();
+  const [appProbes, setAppProbes] = useState<AppProbeResult[]>([]);
   const [chains, setChains] = useState<ChainProbeResult[]>([]);
   const [arkiv, setArkiv] = useState<{
     online: boolean;
@@ -39,6 +71,22 @@ export default function AtlasApp() {
       setArkiv(arkivRes);
       setChains(chainRes);
       setAol(aolRes);
+      // Desktop app pages: an app whose domain stopped serving its page
+      // (HTTP >= 400) is the one failure users otherwise meet as a blank or
+      // cryptic window — name it here instead.
+      const iframeApps = (Object.values(APP_CATALOG) as (typeof APP_CATALOG)[AppId][]).filter(
+        (a) => a.render.kind === "iframe",
+      );
+      const probes = await Promise.all(
+        iframeApps.map(async (a): Promise<AppProbeResult> => {
+          const mount = (config.appMounts as Record<string, { url: string } | undefined>)[a.id]?.url;
+          const url = mount || (a.render.kind === "iframe" ? a.render.url : "");
+          const r = await probeAppUrl(url);
+          return { appId: a.id, state: r.state, status: r.status };
+        }),
+      );
+      if (!isCurrent()) return;
+      setAppProbes(probes);
       // Bankr launch factory (Base) — powers HavenTrade 99 iframe app.
       // Minimal read-only probe (paused()/gated()); no launch SDK in desktop.
       try {
@@ -194,6 +242,83 @@ export default function AtlasApp() {
                   <td className="mono">{c.rttMs} ms</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </fieldset>
+
+        <fieldset className="w98-groupbox">
+          <legend>Desktop apps (the windows themselves)</legend>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>App</th>
+                <th>Status</th>
+                <th>Opens from</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {appProbes.length === 0 && (
+                <tr>
+                  <td colSpan={4} style={{ opacity: 0.75 }}>
+                    Checking each app&apos;s page…
+                  </td>
+                </tr>
+              )}
+              {appProbes.map((p) => {
+                const app = APP_CATALOG[p.appId];
+                const mount = (config.appMounts as Record<string, { url: string } | undefined>)[
+                  p.appId
+                ]?.url;
+                const url = mount || (app.render.kind === "iframe" ? app.render.url : "");
+                return (
+                  <tr key={p.appId}>
+                    <td>
+                      <span aria-hidden="true">{app.glyph}</span>{" "}
+                      <strong>{app.name}</strong>
+                    </td>
+                    <td>
+                      {p.state === "online" ? (
+                        <span className="badge badge-ok">ONLINE</span>
+                      ) : p.state === "offline" ? (
+                        <span
+                          className="badge badge-err"
+                          title="This app's page answered with an error — it may be offline or not published yet."
+                        >
+                          OFFLINE{p.status ? ` · HTTP ${p.status}` : ""}
+                        </span>
+                      ) : (
+                        <span className="badge" title="Couldn't check this app from here — it may still open fine.">
+                          Couldn&apos;t check
+                        </span>
+                      )}
+                    </td>
+                    <td className="mono" style={{ fontSize: 10 }} title={url}>
+                      {(() => {
+                        try {
+                          return new URL(url).host;
+                        } catch {
+                          return url;
+                        }
+                      })()}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="w98-button w98-button-sm"
+                        onClick={() => windowManager.openApp(p.appId)}
+                        title={
+                          p.state === "offline"
+                            ? "Open it anyway — the window shows a plain offline message"
+                            : `Open ${app.name}`
+                        }
+                      >
+                        Open
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </fieldset>

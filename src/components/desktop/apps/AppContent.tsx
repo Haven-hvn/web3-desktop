@@ -149,7 +149,20 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const mountKey = app.id as keyof typeof config.appMounts;
   const mountCfg = mountKey in config.appMounts ? config.appMounts[mountKey] : undefined;
   const isIframe = app.render.kind === "iframe" || Boolean(mountCfg);
-  const baseUrl = mountCfg?.url || (app.render.kind === "iframe" ? app.render.url : "");
+  const fallbackUrl = app.render.kind === "iframe" ? app.render.url : "";
+  const rawBaseUrl = mountCfg?.url || fallbackUrl;
+  // Mount URLs come from localStorage settings: refuse non-http(s) schemes
+  // (javascript:, data:, …) and fall back to the catalog URL. Relative
+  // mounts (local dev) resolve against our own origin and pass.
+  const baseUrl = (() => {
+    if (!rawBaseUrl) return rawBaseUrl;
+    try {
+      const u = new URL(rawBaseUrl, window.location.href);
+      return u.protocol === "http:" || u.protocol === "https:" ? rawBaseUrl : fallbackUrl;
+    } catch {
+      return fallbackUrl;
+    }
+  })();
 
   // Keep initial iframe src stable so updating launchParams on an already-open window
   // notifies the iframe via postMessage instead of reloading the entire app.

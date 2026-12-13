@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_CATALOG, START_MENU_CATEGORIES, type AppCategory } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 
@@ -7,6 +7,28 @@ const CATEGORIES: (AppCategory | "All")[] = ["All", ...START_MENU_CATEGORIES, "M
 export default function MicrostoreApp() {
   const [category, setCategory] = useState<AppCategory | "All">("All");
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  // '/' jumps to the search box (unless already typing somewhere) — same
+  // shortcut as My Files, Share Files and Music & Video.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLTextAreaElement ||
+        t instanceof HTMLSelectElement ||
+        (t instanceof HTMLElement && t.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const { installedIds, installApp, uninstallApp, windowManager } = useDesktop();
   // Uninstall removes the icon and closes open windows — a stray click
   // shouldn't do that. First click arms the button, second click confirms.
@@ -38,10 +60,11 @@ export default function MicrostoreApp() {
           </button>
         ))}
         <input
+          ref={searchRef}
           type="search"
           className="w98-field"
           style={{ marginLeft: "auto", minWidth: 160 }}
-          placeholder="Search apps…"
+          placeholder="Search apps…  ( / )"
           aria-label="Search apps"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

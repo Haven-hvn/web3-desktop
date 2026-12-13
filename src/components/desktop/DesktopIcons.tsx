@@ -120,6 +120,21 @@ export const DesktopIcons = memo(function DesktopIcons({
               });
             }}
             onKeyDown={(e) => {
+              // Arrow keys walk the icon grid (columns prop = rows per column:
+              // Down/Up move within a column, Left/Right jump a full column).
+              if (
+                e.key === "ArrowDown" ||
+                e.key === "ArrowUp" ||
+                e.key === "ArrowLeft" ||
+                e.key === "ArrowRight"
+              ) {
+                e.preventDefault();
+                const delta =
+                  e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" ? columns : -columns;
+                const target = apps[index + delta];
+                if (target) document.getElementById(`icon-${target.id}`)?.focus();
+                return;
+              }
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 onOpen(app);

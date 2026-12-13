@@ -61,9 +61,10 @@ export default function AboutApp() {
               locked folder you own shows up.
             </div>
             <div style={{ opacity: 0.75, fontSize: 11, marginTop: 4 }}>
-              Keyboard: Tab through icons and buttons, Enter/Space opens, Esc closes the
+              Keyboard: Tab through icons and buttons, arrow keys walk the desktop
+              icons, Enter/Space opens, Esc closes the
               Start menu, double-click a title bar to maximize, <code>/</code> jumps to
-              search in My Files, Share Files, Music &amp; Video and Trade, the Meta/Windows
+              search in My Files, App Store, Share Files, Music &amp; Video and Trade, the Meta/Windows
               key opens Start, Win+M minimizes everything, Win+D shows the desktop
               (press again to bring your windows back), and Alt+F4 closes the active window.
             </div>

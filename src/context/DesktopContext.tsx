@@ -111,14 +111,20 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const uninstallApp = useCallback((appId: AppId) => {
-    setInstalledIds((curr) => {
-      const next = new Set(curr);
-      next.delete(appId);
-      persistInstalled(next);
-      return next;
-    });
-  }, []);
+  const uninstallApp = useCallback(
+    (appId: AppId) => {
+      // Uninstalling closes the app's open windows (icons alone would
+      // leave a running window for an app that no longer exists here).
+      windowManager.windows.filter((w) => w.appId === appId).forEach((w) => windowManager.closeWindow(w.id));
+      setInstalledIds((curr) => {
+        const next = new Set(curr);
+        next.delete(appId);
+        persistInstalled(next);
+        return next;
+      });
+    },
+    [windowManager],
+  );
 
   const isInstalled = useCallback((appId: string) => installedIds.has(appId), [installedIds]);
 

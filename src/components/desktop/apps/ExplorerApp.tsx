@@ -205,16 +205,26 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     ? unlockingGateKey === epochKeyringId(activeGate, activeGate.epoch ?? currentEpochNow())
     : false;
 
+  // Live mirror of the folder being viewed, so an unlock completing after
+  // the user switched folders doesn't announce in the wrong inspector.
+  const activeGateKeyRef = useRef("");
+  activeGateKeyRef.current = selectedGateEntry?.gateKey ?? selectedEntity?.gateKey ?? "";
+
   const handleUnlock = async () => {
     if (!activeGate) return;
+    const startedFor = activeGateKeyRef.current;
     setActionMsg("Asking your wallet to unlock this folder — one signature…");
     try {
       await unlockGate(activeGate, activeGate.epoch);
-      setActionMsg(
-        "Unlocked! Files in this folder now open everywhere on this desktop.",
-      );
+      if (activeGateKeyRef.current === startedFor) {
+        setActionMsg(
+          "Unlocked! Files in this folder now open everywhere on this desktop.",
+        );
+      }
     } catch (err) {
-      setActionMsg(plainErrorMessage(err));
+      if (activeGateKeyRef.current === startedFor) {
+        setActionMsg(plainErrorMessage(err));
+      }
     }
   };
 

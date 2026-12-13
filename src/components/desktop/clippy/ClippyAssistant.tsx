@@ -132,7 +132,16 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   const handleSend = useCallback(
     async (textOverride?: string) => {
       const text = (textOverride ?? draft).trim();
-      if (!text || engineState.status !== "ready" || sending) return;
+      if (!text || sending) return;
+      if (engineState.status !== "ready") {
+        // Still connecting: keep the words as a draft (quick prompts land in
+        // the composer) and say plainly why nothing was sent yet.
+        if (textOverride) setDraft(textOverride);
+        setSendError(
+          `Still connecting (${engineState.statusDetail}) — your draft is kept. Send again in a moment.`,
+        );
+        return;
+      }
       setSending(true);
       setSendError(null);
       try {
@@ -145,7 +154,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
         setSending(false);
       }
     },
-    [draft, engineState.status, sending, sendShared],
+    [draft, engineState.status, engineState.statusDetail, sending, sendShared],
   );
 
   const handleRetry = useCallback(() => {
@@ -314,7 +323,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                       key={prompt}
                       type="button"
                       className="w98-button clippy-prompt-btn"
-                      disabled={engineState.status !== "ready" || sending}
+                      disabled={sending}
                       onClick={() => void handleSend(prompt)}
                     >
                       💬 {prompt}
@@ -390,13 +399,9 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             <input
               type="text"
               className="w98-input clippy-input"
-              placeholder={
-                engineState.status === "ready"
-                  ? "Ask Clippy or chat with the room…"
-                  : engineState.statusDetail
-              }
+              placeholder="Ask Clippy or chat with the room…"
               value={draft}
-              disabled={engineState.status !== "ready" || sending}
+              disabled={sending}
               onChange={(e) => setDraft(e.target.value)}
             />
             <span
@@ -412,7 +417,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
             <button
               type="submit"
               className="w98-button clippy-send-btn"
-              disabled={engineState.status !== "ready" || sending || !draft.trim() || overLimit}
+              disabled={sending || !draft.trim() || overLimit}
             >
               {sending ? "…" : "Send"}
             </button>

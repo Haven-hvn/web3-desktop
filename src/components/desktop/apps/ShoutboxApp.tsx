@@ -171,6 +171,7 @@ export default function ShoutboxApp() {
                 <p>
                   <strong>{state.statusDetail}</strong>
                 </p>
+                <p>You can start typing below — sending unlocks once the room connects.</p>
               </div>
             ) : state.messages.length === 0 ? (
               <div className="clippy-welcome">
@@ -242,7 +243,15 @@ export default function ShoutboxApp() {
             onSubmit={async (e) => {
               e.preventDefault();
               const text = draft.trim();
-              if (!text || !ready || sending || overLimit) return;
+              if (!text || sending || overLimit) return;
+              if (!ready) {
+                // Drafting ahead of the connection is welcome; sending early
+                // says so plainly instead of silently swallowing the submit.
+                setSendError(
+                  `Still connecting (${state.statusDetail}) — your draft is kept. Press Send again in a moment.`,
+                );
+                return;
+              }
               setSending(true);
               setSendError(null);
               try {
@@ -259,9 +268,9 @@ export default function ShoutboxApp() {
               ref={inputRef}
               type="text"
               className="w98-input clippy-input"
-              placeholder={ready ? "Message the room…" : state.statusDetail}
+              placeholder="Message the room…"
               value={draft}
-              disabled={!ready || sending}
+              disabled={sending}
               onChange={(e) => setDraft(e.target.value)}
               aria-label="Chat message"
             />
@@ -278,7 +287,7 @@ export default function ShoutboxApp() {
             <button
               type="submit"
               className="w98-button clippy-send-btn"
-              disabled={!ready || sending || !draft.trim() || overLimit}
+              disabled={sending || !draft.trim() || overLimit}
             >
               {sending ? "…" : "Send"}
             </button>

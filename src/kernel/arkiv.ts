@@ -541,6 +541,7 @@ export async function fetchHavenUniverse(
   const [{ query }, client] = await Promise.all([loadArkivSdk(), getArkivClient(config)]);
   const { startsWith, asc } = query;
   const byKey = new Map<string, HavenEntity>();
+  const seenRawKeys = new Set<string>();
   const pageSize = 100;
   let offset = 0;
 
@@ -555,13 +556,22 @@ export async function fetchHavenUniverse(
       .fetch();
 
     const rows = (page.entities ?? []) as unknown as RawArkivEntity[];
+    let added = 0;
     for (const row of rows) {
+      const rawKey = String(row.$key ?? row.key ?? "");
+      if (rawKey) {
+        // Zero progress safeguard: a gateway that ignores offset replays
+        // the same full page forever — detect it by raw keys, not parses.
+        if (seenRawKeys.has(rawKey)) continue;
+        seenRawKeys.add(rawKey);
+        added++;
+      }
       const parsed = parseArkivRow(row);
       if (parsed && !byKey.has(parsed.key)) {
         byKey.set(parsed.key, parsed);
       }
     }
-    if (rows.length < pageSize) break;
+    if (rows.length < pageSize || added === 0) break;
     offset += rows.length;
   }
 

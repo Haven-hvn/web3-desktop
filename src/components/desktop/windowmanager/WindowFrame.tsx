@@ -105,10 +105,17 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
   return (
     <div
       className="w98-window window-frame"
-      style={{ ...geometry, zIndex: win.zIndex }}
+      style={{
+        ...geometry,
+        zIndex: win.zIndex,
+        // Hidden, not unmounted: display:none also drops it from tab order and
+        // the accessibility tree, while the app inside keeps its state alive.
+        ...(win.minimized ? { display: "none" } : undefined),
+      }}
       onPointerDown={() => windowManager.focusWindow(win.id)}
       role="article"
       aria-label={win.title}
+      aria-hidden={win.minimized || undefined}
     >
       <div
         className={`w98-title-bar ${

@@ -520,7 +520,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           )}
 
           <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "var(--theme-surface-variant)" }}>
-            <table className="data-table">
+            <table className="data-table explorer-table">
               <thead>
                 <tr>
                   <th>Name</th>

@@ -489,6 +489,14 @@
   .taskbar-quicklaunch {
     display: none;
   }
+  /* My Files on a phone: Kind + Size columns force sideways scrolling to reach
+     Open With; the inspector below the table carries those details anyway. */
+  .explorer-table th:nth-child(3),
+  .explorer-table td:nth-child(3),
+  .explorer-table th:nth-child(4),
+  .explorer-table td:nth-child(4) {
+    display: none;
+  }
   .app-split {
     flex-direction: column;
   }

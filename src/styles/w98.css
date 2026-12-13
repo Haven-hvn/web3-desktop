@@ -131,6 +131,38 @@ a {
     min-width: 36px;
     min-height: 32px;
   }
+  /* 6px resize edges are mouse-only targets; fatten them for touch. */
+  .resize-n,
+  .resize-s {
+    height: 14px;
+    top: auto;
+    bottom: auto;
+  }
+  .resize-n {
+    top: -7px;
+  }
+  .resize-s {
+    bottom: -7px;
+  }
+  .resize-e,
+  .resize-w {
+    width: 14px;
+    left: auto;
+    right: auto;
+  }
+  .resize-e {
+    right: -7px;
+  }
+  .resize-w {
+    left: -7px;
+  }
+  .resize-ne,
+  .resize-nw,
+  .resize-se,
+  .resize-sw {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .w98-window-body {

@@ -14,6 +14,10 @@ export function BootMenu() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Enter on a focused option activates THAT option natively — the
+      // global Enter shortcut must not also fire and override the choice
+      // (e.g. Enter on "3. DOS screen" landing on the splash instead).
+      if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
       if (e.key === "1" || e.key === "Enter") setPhase("splash");
       if (e.key === "2") setPhase("workspace");
       if (e.key === "3") setPhase("bsod");

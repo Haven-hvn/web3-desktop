@@ -144,6 +144,26 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                   value={draft.arkivApiKey}
                   onChange={(e) => setDraft({ ...draft, arkivApiKey: e.target.value })}
                 />
+
+                <label htmlFor="cfg-max-records">Most files to list</label>
+                <input
+                  id="cfg-max-records"
+                  type="number"
+                  min={50}
+                  max={5000}
+                  step={50}
+                  className="w98-field mono"
+                  value={draft.maxArkivRecords}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      maxArkivRecords: Math.max(
+                        50,
+                        Math.min(5000, Math.floor(Number(e.target.value) || 500)),
+                      ),
+                    })
+                  }
+                />
               </div>
               {probeMsg && <div style={{ fontSize: 11, marginTop: 6 }}>{probeMsg}</div>}
             </fieldset>

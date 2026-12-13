@@ -88,7 +88,10 @@ export const DEFAULT_CONFIG: HavenOsConfig = {
   filecoinChainId: 314159,
   synapseEnableCdn: true,
   walletConnectProjectId: "",
-  maxArkivRecords: 200,
+  // Records fetched per shelf scan. The scan pages by key, so hitting the
+  // cap shows an arbitrary subset — keep this comfortably above the shelf
+  // size (the previous default of 200 silently hid newer files).
+  maxArkivRecords: 500,
   showDebugOverlay: false,
   skipBootScreen: false,
   clippyEnabled: true,
@@ -145,6 +148,12 @@ export function loadConfig(): HavenOsConfig {
       ...parsed,
       appMounts: mergedMounts,
     };
+    // One-time migration: 200 was the old hardcoded default stored into
+    // every existing config; treat it as the legacy sentinel and raise it.
+    if (merged.maxArkivRecords === 200) {
+      merged.maxArkivRecords = DEFAULT_CONFIG.maxArkivRecords;
+      saveConfig(merged);
+    }
     // Migrate stale localhost GunDB relay URL to the hosted relay on remote origins
     if (!isLocalOrigin && LEGACY_LOCAL_GUN_RELAYS.has((merged.clippyGunRelays ?? "").trim())) {
       merged.clippyGunRelays = DEFAULT_CONFIG.clippyGunRelays;

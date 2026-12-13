@@ -52,6 +52,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
     }
   };
 
+  // Closing this window discards the draft — say so in the status bar
+  // while there is anything unsaved, so edits aren't lost silently.
+  const dirty = JSON.stringify(draft) !== JSON.stringify(config);
+
   const setMountUrl = (appKey: keyof typeof draft.appMounts, url: string) => {
     setDraft((prev) => ({
       ...prev,
@@ -240,9 +244,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
             <fieldset className="w98-groupbox">
               <legend>Folders you&apos;ve unlocked ({unlockedKeys.length})</legend>
               <p style={{ margin: "0 0 8px", fontSize: 11 }}>
-                Unlocked folders stay unlocked in memory only, shared across Music & Video, the
-                boards, games and My Files — so you sign once per folder (an unlock lasts about a
-                month) and everything here opens.
+                Unlocked folders stay unlocked on this device, shared across Music & Video, the
+                boards, games and My Files — sign once per folder (an unlock lasts about a
+                month, and survives reloads) and everything here opens. Disconnecting your
+                wallet or the button below forgets them.
               </p>
               {unlockedKeys.length === 0 ? (
                 <div style={{ fontSize: 11, opacity: 0.7 }}>
@@ -372,6 +377,15 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
                     value={draft.appMounts[key].url}
                     onChange={(e) => setMountUrl(key, e.target.value)}
                   />
+                  <button
+                    type="button"
+                    className="w98-button w98-button-sm"
+                    disabled={draft.appMounts[key].url === DEFAULT_CONFIG.appMounts[key].url}
+                    title={`Back to the default address (${DEFAULT_CONFIG.appMounts[key].url})`}
+                    onClick={() => setMountUrl(key, DEFAULT_CONFIG.appMounts[key].url)}
+                  >
+                    Default
+                  </button>
                 </div>
               ))}
             </div>
@@ -491,7 +505,10 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
 
       <div className="app-statusbar">
         <span role="status" aria-live="polite">
-          {savedMsg ?? `File shelf: ${config.arkivNetworkName}`}
+          {savedMsg ??
+            (dirty
+              ? "● Unsaved changes — Apply & Save, or closing discards them"
+              : `File shelf: ${config.arkivNetworkName}`)}
         </span>
         <div style={{ display: "flex", gap: 6 }}>
           <button

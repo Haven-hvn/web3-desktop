@@ -483,6 +483,12 @@
 }
 
 @media (max-width: 720px) {
+  /* The pinned quicklaunch row (~300px) would overflow a phone bar and crush
+     the open-window buttons; desktop icons + the Start menu cover launching
+     there, and windows are fullscreen so task switching matters more. */
+  .taskbar-quicklaunch {
+    display: none;
+  }
   .app-split {
     flex-direction: column;
   }

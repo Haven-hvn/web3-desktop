@@ -70,9 +70,15 @@ function useViewport() {
 
 export function DesktopProvider({ children }: { children: ReactNode }) {
   const { config, wallet, entities } = useHavenKernel();
-  const [phase, setPhase] = useState<BootPhase>(() =>
-    config.skipBootScreen || hasEnteredBefore() ? "workspace" : "boot-menu",
-  );
+  const [phase, setPhase] = useState<BootPhase>(() => {
+    // Narrow screens skip the retro boot menu on first run too: phones get
+    // the welcome window straight away (wallet lives in the taskbar tray).
+    const narrowFirstRun =
+      typeof window !== "undefined" && window.innerWidth < 640;
+    return config.skipBootScreen || hasEnteredBefore() || narrowFirstRun
+      ? "workspace"
+      : "boot-menu";
+  });
 
   const [installedIds, setInstalledIds] = useState<Set<string>>(() => {
     try {

@@ -25,7 +25,13 @@ export function Workspace() {
   );
   // Saving the Chat Helper setting should take effect now, not next reload.
   // Manual taskbar toggles don't touch config, so they are not overridden.
+  // Compare against the previous value: this effect also runs on mount, and
+  // applying the config there would override the narrow-screen hidden start
+  // above (Clippy would cover fullscreen app touch zones on phones).
+  const prevClippyEnabledRef = useRef(config.clippyEnabled);
   useEffect(() => {
+    if (prevClippyEnabledRef.current === config.clippyEnabled) return;
+    prevClippyEnabledRef.current = config.clippyEnabled;
     setClippyVisible(config.clippyEnabled);
   }, [config.clippyEnabled]);
   const [selection, setSelection] = useState<Set<string>>(new Set());

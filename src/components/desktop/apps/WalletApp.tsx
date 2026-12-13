@@ -81,7 +81,9 @@ export default function WalletApp() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                <appkit-button />
+                {/* No bare <appkit-button/> here: that custom element only
+                    exists after the first openWalletModal() call registers
+                    it, so clicking it beforehand silently did nothing. */}
                 <button
                   type="button"
                   className="w98-button w98-button-primary"

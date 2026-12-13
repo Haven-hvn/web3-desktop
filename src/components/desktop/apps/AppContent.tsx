@@ -93,11 +93,13 @@ const IFRAME_POLICIES: Partial<Record<AppId, IframePolicy>> = {
     allowTokens: "clipboard-write",
   },
   fairhaven: {
-    sandboxExtra: ["allow-forms"],
+    // allow-downloads: MediaView renders <a download> for comic/file posts;
+    // without the token the sandboxed iframe cannot start downloads.
+    sandboxExtra: ["allow-forms", "allow-downloads"],
     allowTokens: "clipboard-write",
   },
   redhaven: {
-    sandboxExtra: ["allow-forms"],
+    sandboxExtra: ["allow-forms", "allow-downloads"],
     allowTokens: "clipboard-write",
   },
   feetonfire: {

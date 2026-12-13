@@ -18,6 +18,29 @@ const QUICK_PROMPTS = [
   "How do I share a file?",
 ];
 
+const CLIPPY_OFFSET_STORAGE_KEY = "haven-os:clippy-offset:v1";
+
+/** Clamp a drag offset so the sprite always stays reachable on screen. */
+function clampClippyOffset(x: number, y: number): { x: number; y: number } {
+  return {
+    x: Math.min(20, Math.max(-window.innerWidth + 110, x)),
+    y: Math.min(10, Math.max(-window.innerHeight + 140, y)),
+  };
+}
+
+function loadClippyOffset(): { x: number; y: number } {
+  try {
+    const raw = localStorage.getItem(CLIPPY_OFFSET_STORAGE_KEY);
+    if (!raw) return { x: 0, y: 0 };
+    const p = JSON.parse(raw) as { x?: unknown; y?: unknown };
+    const x = typeof p.x === "number" && Number.isFinite(p.x) ? p.x : 0;
+    const y = typeof p.y === "number" && Number.isFinite(p.y) ? p.y : 0;
+    return clampClippyOffset(x, y);
+  } catch {
+    return { x: 0, y: 0 };
+  }
+}
+
 export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   const { windowManager } = useDesktop();
 
@@ -27,7 +50,19 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [offset, setOffset] = useState(() => loadClippyOffset());
+
+  // Remember where the user parked Clippy (debounced; drags fire constantly).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        localStorage.setItem(CLIPPY_OFFSET_STORAGE_KEY, JSON.stringify(offset));
+      } catch {
+        // ignore quota/unavailable storage
+      }
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [offset]);
 
   const {
     state: engineState,

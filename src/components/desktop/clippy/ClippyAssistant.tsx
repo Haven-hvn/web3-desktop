@@ -121,6 +121,19 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
     [offset.x, offset.y],
   );
 
+  // Rotating/resizing the browser can strand the sprite off-screen (the
+  // drag clamp only applies while dragging); pull it back into reach.
+  useEffect(() => {
+    const onResize = () => {
+      setOffset((o) => ({
+        x: Math.min(20, Math.max(-window.innerWidth + 110, o.x)),
+        y: Math.min(10, Math.max(-window.innerHeight + 140, o.y)),
+      }));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const handleSpriteClick = useCallback(() => {
     if (dragStateRef.current.moved) {
       dragStateRef.current.moved = false;

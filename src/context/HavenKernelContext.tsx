@@ -29,7 +29,7 @@ import {
   type MediaCacheStats,
 } from "../kernel/mediaCache";
 import { useAccount, useDisconnect } from "wagmi";
-import { modal } from "../lib/reown";
+import { openWalletModal } from "../lib/reown";
 import {
   buildGateDirectory,
   currentEpochNow,
@@ -439,8 +439,9 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connectWallet = useCallback(async () => {
-    if (!modal) throw new Error("Wallet connection isn't available here right now — paste an address to peek instead.");
-    await modal.open();
+    if (!(await openWalletModal())) {
+      throw new Error("Wallet connection isn't available here right now — paste an address to peek instead.");
+    }
   }, []);
 
   const setWatchAddress = useCallback((address: string) => {

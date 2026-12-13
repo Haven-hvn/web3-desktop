@@ -102,7 +102,7 @@ const HavenKernelContext = createContext<HavenKernelValue | null>(null);
 export function HavenKernelProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<HavenOsConfig>(() => loadConfig());
   const [arkivProbe, setArkivProbe] = useState<ArkivProbeResult | null>(null);
-  const [entities, setEntities] = useState<HavenEntity[]>(() => loadCachedEntities(loadConfig().arkivRpcUrl));
+  const [entities, setEntities] = useState<HavenEntity[]>(() => loadCachedEntities(config.arkivRpcUrl));
   const [loadingUniverse, setLoadingUniverse] = useState(false);
   const [scanStatus, setScanStatus] = useState("Ready");
   const [scanError, setScanError] = useState<string | null>(null);

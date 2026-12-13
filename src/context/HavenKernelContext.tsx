@@ -347,24 +347,35 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     setConfig(DEFAULT_CONFIG);
   }, []);
 
+  const refreshSeqRef = useRef(0);
   const refreshUniverse = useCallback(async (): Promise<HavenEntity[]> => {
+    // Overlapping refreshes (auto-probe on config change + manual Refresh +
+    // bridge refresh requests) must not let a slower older scan overwrite
+    // the newer result or its status line.
+    const seq = ++refreshSeqRef.current;
+    const isCurrent = () => seq === refreshSeqRef.current;
     const cfg = configRef.current;
     setLoadingUniverse(true);
     setScanError(null);
     setScanStatus("Looking for shared files…");
     try {
       const probe = await probeArkiv(cfg);
+      if (!isCurrent()) return entitiesRef.current;
       setArkivProbe(probe);
       if (!probe.online) {
         setScanError("Can't reach the shared shelf right now — check your connection, then press Refresh.");
         setScanStatus("Can't reach the shelf right now");
         return entitiesRef.current;
       }
-      const list = await fetchHavenUniverse(cfg, (msg) => setScanStatus(msg));
+      const list = await fetchHavenUniverse(cfg, (msg) => {
+        if (isCurrent()) setScanStatus(msg);
+      });
+      if (!isCurrent()) return entitiesRef.current;
       setEntities(list);
       setScanStatus(`${list.length} files listed`);
       return list;
     } catch (err) {
+      if (!isCurrent()) return entitiesRef.current;
       const msg = err instanceof Error ? err.message : String(err);
       setScanError(
         /dynamically imported|chunk|failed to fetch/i.test(msg)
@@ -374,7 +385,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       setScanStatus("Stopped looking — try Refresh");
       return entitiesRef.current;
     } finally {
-      setLoadingUniverse(false);
+      if (isCurrent()) setLoadingUniverse(false);
     }
   }, []);
 

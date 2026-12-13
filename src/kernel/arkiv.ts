@@ -67,21 +67,45 @@ let inFlight = 0;
 const waitQueue: (() => void)[] = [];
 let cooldownUntil = 0;
 
+let pumpTimer: number | null = null;
+
+/**
+ * Wake queued callers when a slot is free, honoring the rate-limit
+ * cooldown. Needed because releaseSlot only runs when a fetch finishes:
+ * a caller queued during cooldown with nothing in flight would otherwise
+ * wait forever, and released waiters previously bypassed the cooldown.
+ */
+function pumpQueue(): void {
+  if (pumpTimer !== null || inFlight >= MAX_CONCURRENT || waitQueue.length === 0) return;
+  const waitMs = Math.max(0, cooldownUntil - Date.now());
+  pumpTimer = window.setTimeout(() => {
+    pumpTimer = null;
+    drainQueue();
+  }, waitMs);
+}
+
+function drainQueue(): void {
+  while (inFlight < MAX_CONCURRENT && Date.now() >= cooldownUntil && waitQueue.length > 0) {
+    inFlight++;
+    waitQueue.shift()!();
+  }
+  if (waitQueue.length > 0) pumpQueue();
+}
+
 function acquireSlot(): Promise<void> {
   if (inFlight < MAX_CONCURRENT && Date.now() >= cooldownUntil) {
     inFlight++;
     return Promise.resolve();
   }
-  return new Promise((resolve) => waitQueue.push(resolve));
+  return new Promise((resolve) => {
+    waitQueue.push(resolve);
+    pumpQueue();
+  });
 }
 
 function releaseSlot(): void {
   inFlight--;
-  const next = waitQueue.shift();
-  if (next) {
-    inFlight++;
-    next();
-  }
+  drainQueue();
 }
 
 async function boundedFetch(

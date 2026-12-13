@@ -11,8 +11,13 @@ export default function ShutdownApp({ window: win }: { window: WindowInstance })
   const confirm = () => {
     windowManager.closeWindow(win.id);
     if (choice === "shutdown") setPhase("shutdown");
-    else if (choice === "restart") setPhase(hasEnteredBefore() ? "workspace" : "boot-menu");
-    else setPhase("bsod");
+    else if (choice === "restart") {
+      // A restart is a clean desktop: close every open window first.
+      // (Previously this just closed this dialog — phase was already
+      // "workspace", so nothing visibly restarted.)
+      windowManager.windows.forEach((w) => windowManager.closeWindow(w.id));
+      setPhase(hasEnteredBefore() ? "workspace" : "boot-menu");
+    } else setPhase("bsod");
   };
 
   return (

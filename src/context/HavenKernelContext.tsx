@@ -512,6 +512,17 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
             provider: signingProvider,
             evmAddress: signingAddress,
           });
+          // Identity guard: disconnects/account switches clear the keyring,
+          // but an unlock that was in flight during the switch would
+          // otherwise resurrect the previous wallet's keys afterwards.
+          const nowWallet = walletRef.current;
+          if (
+            nowWallet.watchOnly ||
+            !nowWallet.address ||
+            nowWallet.address.toLowerCase() !== signingAddress.toLowerCase()
+          ) {
+            throw new Error("Your wallet changed while unlocking — try again.");
+          }
           setUnlockedMap((prev) => ({ ...prev, [entry.cacheKey]: entry }));
           return entry;
         } catch (err) {

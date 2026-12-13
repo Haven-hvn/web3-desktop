@@ -63,28 +63,20 @@ export function Workspace() {
       if (e.metaKey && e.key.toLowerCase() === "d") {
         e.preventDefault();
         metaAlone = false;
-        if (winDRef.current) {
-          const ids = winDRef.current.ids.filter((id) =>
-            windowManager.windows.some((w) => w.id === id),
-          );
-          const allVisible =
-            ids.length > 0 &&
-            ids.every((id) => !windowManager.windows.find((w) => w.id === id)?.minimized);
-          if (allVisible) {
-            winDRef.current = {
-              ids: windowManager.windows.filter((w) => !w.minimized).map((w) => w.id),
-            };
-            windowManager.minimizeAll();
-          } else {
-            winDRef.current = null;
-            ids.forEach((id) => windowManager.restoreWindow(id));
-          }
+        const saved = winDRef.current?.ids.filter((id) =>
+          windowManager.windows.some((w) => w.id === id),
+        );
+        const savedAllVisible =
+          saved !== undefined &&
+          saved.length > 0 &&
+          saved.every((id) => !windowManager.windows.find((w) => w.id === id)?.minimized);
+        if (saved && saved.length > 0 && !savedAllVisible) {
+          winDRef.current = null;
+          saved.forEach((id) => windowManager.restoreWindow(id));
         } else {
           const visible = windowManager.windows.filter((w) => !w.minimized);
-          if (visible.length > 0) {
-            winDRef.current = { ids: visible.map((w) => w.id) };
-            windowManager.minimizeAll();
-          }
+          winDRef.current = visible.length > 0 ? { ids: visible.map((w) => w.id) } : null;
+          if (visible.length > 0) windowManager.minimizeAll();
         }
       }
       if (e.altKey && e.key.toLowerCase() === "f4") {

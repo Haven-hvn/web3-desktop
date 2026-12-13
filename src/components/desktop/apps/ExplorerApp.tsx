@@ -3,6 +3,7 @@ import { APP_CATALOG } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { plainErrorMessage } from "../../../lib/plainError";
+import { copyTextToClipboard } from "../../../lib/copyText";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
 import {
   CHAINS,
@@ -676,13 +677,13 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                       url.searchParams.set("entityKey", selectedEntity.key);
                       if (selectedEntity.gateKey) url.searchParams.set("gateKey", selectedEntity.gateKey);
                       if (targetAppId === "haven-trade") url.searchParams.set("tab", "mint");
-                      try {
-                        await navigator.clipboard.writeText(url.toString());
+                      if (await copyTextToClipboard(url.toString())) {
                         setActionMsg(
                           `Link copied — it opens this file in ${APP_CATALOG[targetAppId].name}.`,
                         );
-                      } catch {
-                        setActionMsg("Couldn't copy the link automatically.");
+                      } else {
+                        window.prompt("Copy this link", url.toString());
+                        setActionMsg("Couldn't copy automatically — the link is in the dialog above.");
                       }
                     }}
                   >

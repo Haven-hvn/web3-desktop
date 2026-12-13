@@ -8,6 +8,7 @@ import {
   shortAddress,
   shortKey,
 } from "../../../kernel/protocol";
+import { copyTextToClipboard } from "../../../lib/copyText";
 
 const TARGET_APPS: { id: AppId; label: string; analogy: string; color: string }[] = [
   { id: "haven-media", label: "Music & Video", analogy: "songs & videos", color: "#0ea5e9" },
@@ -358,11 +359,11 @@ export default function PlanetVisualizerApp() {
                   url.searchParams.set("entityKey", activeEntity.key);
                   if (activeEntity.gateKey) url.searchParams.set("gateKey", activeEntity.gateKey);
                   if (targetAppId === "haven-trade") url.searchParams.set("tab", "mint");
-                  try {
-                    await navigator.clipboard.writeText(url.toString());
+                  if (await copyTextToClipboard(url.toString())) {
                     setLinkMsg(`Link copied — it opens this file in ${APP_CATALOG[targetAppId].name}.`);
-                  } catch {
-                    setLinkMsg("Couldn't copy the link automatically.");
+                  } else {
+                    window.prompt("Copy this link", url.toString());
+                    setLinkMsg("Couldn't copy automatically — the link is in the dialog above.");
                   }
                 }}
               >

@@ -156,7 +156,12 @@ export function TransferDialog() {
       <button
         type="button"
         className="w98-button transfer-minimized-pill"
-        onClick={() => setHidden(false)}
+        onClick={() => {
+          setHidden(false);
+          requestAnimationFrame(() =>
+            document.querySelector<HTMLElement>(".transfer-dialog .w98-title-button")?.focus(),
+          );
+        }}
         title="Show File Transfer Dialog"
       >
         📄 {activeCount > 0 ? `Transferring ${activeCount} file${activeCount === 1 ? "" : "s"}…` : "Transfers"}
@@ -234,7 +239,12 @@ export function TransferDialog() {
             className="w98-title-button"
             title="Minimize"
             aria-label="Minimize"
-            onClick={() => setHidden(true)}
+            onClick={() => {
+              setHidden(true);
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>(".transfer-minimized-pill")?.focus(),
+              );
+            }}
           >
             _
           </button>
@@ -321,7 +331,12 @@ export function TransferDialog() {
           <button
             type="button"
             className="w98-button w98-button-sm"
-            onClick={() => setHidden(true)}
+            onClick={() => {
+              setHidden(true);
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>(".transfer-minimized-pill")?.focus(),
+              );
+            }}
           >
             Hide
           </button>

@@ -10,6 +10,8 @@ import {
 } from "react";
 import {
   epochKeyringId,
+  loadPersistedGateKeyring,
+  persistGateKeyring,
   unlockGateEpochV3,
   type UnlockedEpochEntry,
 } from "../kernel/aol";
@@ -127,7 +129,11 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   // Reown is the single wallet source; keep the shape for bridge/consumers.
   const discoveredWallets: DiscoveredWallet[] = [];
 
-  const [unlockedMap, setUnlockedMap] = useState<Record<string, UnlockedEpochEntry>>({});
+  // Restored from this device's persisted keyring (see kernel/aol.ts): a
+  // reload must not re-lock every folder the user already unlocked.
+  const [unlockedMap, setUnlockedMap] = useState<Record<string, UnlockedEpochEntry>>(() =>
+    loadPersistedGateKeyring(),
+  );
   const [unlockingGateKey, setUnlockingGateKey] = useState<string | null>(null);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [gateTokenMeta, setGateTokenMeta] = useState<Record<string, GateTokenMetadata>>({});
@@ -368,6 +374,26 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     };
   }, [wagmiConnected, wagmiAddress, wagmiChainId, connector]);
 
+  // Persist unlocks on this device as they change (disconnect/forget clear
+  // the map, which persists as an empty keyring).
+  useEffect(() => {
+    persistGateKeyring(unlockedMap);
+  }, [unlockedMap]);
+
+  // Restored entries are bound to the wallet that unlocked them: once an
+  // identity is known, drop anything unlocked by a different address so a
+  // previous wallet's keys never carry into a new identity's session.
+  useEffect(() => {
+    if (!wallet.address) return;
+    const owner = wallet.address.toLowerCase();
+    setUnlockedMap((prev) => {
+      const entries = Object.entries(prev).filter(([, e]) => e.unlockedBy.toLowerCase() === owner);
+      return entries.length === Object.keys(prev).length
+        ? prev
+        : Object.fromEntries(entries);
+    });
+  }, [wallet.address]);
+
   const updateConfig = useCallback((patch: Partial<HavenOsConfig>) => {
     setConfig((prev) => {
       const next: HavenOsConfig = {
@@ -386,6 +412,8 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshSeqRef = useRef(0);
+  const refreshInFlightRef = useRef(false);
+  const lastEntityCountRef = useRef<number | undefined>(undefined);
   const refreshUniverse = useCallback(async (): Promise<HavenEntity[]> => {
     // Overlapping refreshes (auto-probe on config change + manual Refresh +
     // bridge refresh requests) must not let a slower older scan overwrite
@@ -393,12 +421,14 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     const seq = ++refreshSeqRef.current;
     const isCurrent = () => seq === refreshSeqRef.current;
     const cfg = configRef.current;
+    refreshInFlightRef.current = true;
     setLoadingUniverse(true);
     setScanError(null);
     setScanStatus("Looking for shared files…");
     try {
       const probe = await probeArkiv(cfg);
       if (!isCurrent()) return entitiesRef.current;
+      if (typeof probe.entityCount === "number") lastEntityCountRef.current = probe.entityCount;
       setArkivProbe(probe);
       if (!probe.online) {
         setScanError("Can't reach the shared shelf right now — check your connection, then press Refresh.");
@@ -423,7 +453,10 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       setScanStatus("Stopped looking — try Refresh");
       return entitiesRef.current;
     } finally {
-      if (isCurrent()) setLoadingUniverse(false);
+      if (isCurrent()) {
+        setLoadingUniverse(false);
+        refreshInFlightRef.current = false;
+      }
     }
   }, []);
 
@@ -431,6 +464,40 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshUniverse();
   }, [config.arkivRpcUrl, config.arkivApiKey, refreshUniverse]);
+
+  // Freshness poll: the shelf changes while the desktop sits open (new posts,
+  // songs and files shared by other people). A full rescan is a paged scan, so
+  // poll only the cheap probe (block number + entity count) and rescan only
+  // when the count actually changed. Paused while the tab is hidden or a scan
+  // is already running; also rechecked when the tab becomes visible again.
+  useEffect(() => {
+    let cancelled = false;
+    const checkFreshness = async () => {
+      if (cancelled || document.hidden || refreshInFlightRef.current) return;
+      try {
+        const probe = await probeArkiv(configRef.current);
+        if (cancelled || document.hidden || refreshInFlightRef.current) return;
+        if (!probe.online || typeof probe.entityCount !== "number") return;
+        const changed =
+          lastEntityCountRef.current !== undefined && probe.entityCount !== lastEntityCountRef.current;
+        lastEntityCountRef.current = probe.entityCount;
+        setArkivProbe(probe);
+        if (changed) void refreshUniverse();
+      } catch {
+        // Probe hiccup: the next tick retries; cached entities stay on screen.
+      }
+    };
+    const timer = window.setInterval(() => void checkFreshness(), 60_000);
+    const onVisible = () => {
+      if (!document.hidden) void checkFreshness();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refreshUniverse]);
 
   const clearLocalArkivCache = useCallback(() => {
     clearArkivCache();

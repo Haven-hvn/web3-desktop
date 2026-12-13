@@ -16,7 +16,15 @@
     <title>Desktop 98 — your files, music, boards & games</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Static first paint while the JS bundle loads (React replaces #root
+         content on mount). Without this, slow connections show a white void. -->
+    <div id="root">
+      <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#008080;color:#fff;font-family:Tahoma,Geneva,sans-serif;text-align:center;padding:24px">
+        <div style="font-size:44px" aria-hidden="true">🪐</div>
+        <div style="font-size:22px;font-weight:bold;letter-spacing:1px">Desktop 98</div>
+        <div style="font-size:12px;opacity:.85;font-family:ui-monospace,Menlo,monospace">Loading your desktop…</div>
+      </div>
+    </div>
     <noscript><p style="font-family:sans-serif;padding:2rem">Desktop 98 needs JavaScript turned on. Please enable it and reload — your files and unlocks will be right where you left them.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

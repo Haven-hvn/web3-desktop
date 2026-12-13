@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
-import { CHAINS, shortAddress } from "../../../kernel/protocol";
+import { epochKeyringId } from "../../../kernel/aol";
+import { CHAINS, currentEpochNow, shortAddress } from "../../../kernel/protocol";
 import { plainErrorMessage } from "../../../lib/plainError";
 
 export default function WalletApp() {
@@ -13,6 +14,7 @@ export default function WalletApp() {
     getGateMeta,
     recheckGateMemberships,
     unlockedKeys,
+    unlockingGateKey,
     unlockGate,
     forgetAllKeys,
     refreshUniverse,
@@ -198,6 +200,10 @@ export default function WalletApp() {
                           <button
                             type="button"
                             className="w98-button w98-button-sm"
+                            disabled={
+                              unlockingGateKey ===
+                              epochKeyringId(gate, gate.epoch ?? currentEpochNow())
+                            }
                             onClick={async () => {
                               try {
                                 setMsg(`Unlocking ${g.slug} — sign once in your wallet…`);
@@ -208,7 +214,10 @@ export default function WalletApp() {
                               }
                             }}
                           >
-                            🔑 Unlock once
+                            {unlockingGateKey ===
+                            epochKeyringId(gate, gate.epoch ?? currentEpochNow())
+                              ? "Unlocking…"
+                              : "🔑 Unlock once"}
                           </button>
                         )}
                       </td>

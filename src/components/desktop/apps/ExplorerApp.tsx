@@ -3,11 +3,13 @@ import { APP_CATALOG } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { plainErrorMessage } from "../../../lib/plainError";
+import { epochKeyringId } from "../../../kernel/aol";
 import { copyTextToClipboard } from "../../../lib/copyText";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
 import {
   CHAINS,
   classifyGateStanding,
+  currentEpochNow,
   formatBytes,
   formatTokenAmount,
   getCompatibleApps,
@@ -63,6 +65,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     wallet,
     findUnlockedKey,
     unlockGate,
+    unlockingGateKey,
   } = useHavenKernel();
 
   const [filterKind, setFilterKind] = useState<FilterKind>(
@@ -198,6 +201,9 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const activeGate = selectedGateEntry?.gate ?? selectedEntity?.gate;
   const activeGateMeta = getGateMeta(activeGate);
   const activeGateUnlocked = activeGate ? findUnlockedKey(activeGate, activeGate.epoch) : undefined;
+  const isUnlockingActive = activeGate
+    ? unlockingGateKey === epochKeyringId(activeGate, activeGate.epoch ?? currentEpochNow())
+    : false;
 
   const handleUnlock = async () => {
     if (!activeGate) return;
@@ -443,9 +449,10 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                     <button
                       type="button"
                       className="w98-button w98-button-sm w98-button-primary"
+                      disabled={isUnlockingActive}
                       onClick={() => void handleUnlock()}
                     >
-                      🔑 Unlock this folder once
+                      {isUnlockingActive ? "Unlocking…" : "🔑 Unlock this folder once"}
                     </button>
                   )}
                   {activeGateUnlocked && (

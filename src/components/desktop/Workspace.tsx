@@ -15,6 +15,7 @@ export function Workspace() {
     useHavenKernel();
   const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  const winDRef = useRef<string[] | null>(null);
   const [clippyVisible, setClippyVisible] = useState(() => config.clippyEnabled);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(
@@ -58,6 +59,19 @@ export function Workspace() {
         e.preventDefault();
         metaAlone = false;
         windowManager.minimizeAll();
+      }
+      if (e.metaKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        metaAlone = false;
+        const visible = windowManager.windows.filter((w) => !w.minimized);
+        if (visible.length > 0) {
+          winDRef.current = visible.map((w) => w.id);
+          windowManager.minimizeAll();
+        } else if (winDRef.current?.length) {
+          const ids = winDRef.current;
+          winDRef.current = null;
+          ids.forEach((id) => windowManager.restoreWindow(id));
+        }
       }
       if (e.altKey && e.key.toLowerCase() === "f4") {
         e.preventDefault();

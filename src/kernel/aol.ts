@@ -250,9 +250,11 @@ export async function unlockGateEpochV3(args: {
   if ("err" in result) {
     const errTag = Object.keys(result.err)[0] ?? "UnknownError";
     const errVal = result.err[errTag];
-    if (errTag === "InsufficientBalance" && errVal && typeof errVal === "object") {
-      const b = errVal as { required?: bigint; actual?: bigint };
-      throw new Error(`This wallet doesn't hold enough yet — the folder needs ${b.required?.toString()}, you have ${b.actual?.toString()}.`);
+    if (errTag === "InsufficientBalance") {
+      // Required/actual arrive in the token's smallest units — raw numbers
+      // like 1000000000000000000 mean nothing to people. The Wallet and
+      // My Files surfaces already show the formatted balance for the folder.
+      throw new Error("This wallet doesn't hold enough of this folder's token yet — My Files shows how much you have.");
     }
     throw new Error(`Couldn't unlock this folder (${errTag})${errVal ? `: ${String(errVal)}` : ""}`);
   }

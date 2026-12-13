@@ -161,14 +161,17 @@ export async function probeArkiv(config: HavenOsConfig): Promise<ArkivProbeResul
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (config.arkivApiKey) headers["X-API-KEY"] = config.arkivApiKey;
 
+    // Through boundedFetch like every other shelf read: the probe must
+    // respect the same concurrency cap and post-429 cooldown instead of
+    // firing two uncounted requests alongside an in-progress scan.
     const [blockRes, countRes] = await Promise.all([
-      fetch(config.arkivRpcUrl, {
+      boundedFetch(config, config.arkivRpcUrl, {
         method: "POST",
         headers,
         signal: controller.signal,
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
       }),
-      fetch(config.arkivRpcUrl, {
+      boundedFetch(config, config.arkivRpcUrl, {
         method: "POST",
         headers,
         signal: controller.signal,

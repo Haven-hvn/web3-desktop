@@ -25,7 +25,12 @@ const APP_MENTION_PATTERNS: Array<{ appId: AppId; pattern: RegExp }> = [
 ];
 
 function isValidAppId(id: string): id is AppId {
-  return VALID_APP_IDS.has(id);
+  if (!VALID_APP_IDS.has(id)) return false;
+  // Mirror the deep-link policy in DesktopContext: a chat message (even from
+  // the configured agent) must never offer power or credential surfaces —
+  // Shut Down, Wallet, Settings and Install stay user-invoked only.
+  const app = APP_CATALOG[id as AppId];
+  return app.category !== "System" && id !== "wallet" && id !== "settings" && id !== "shutdown";
 }
 
 /**

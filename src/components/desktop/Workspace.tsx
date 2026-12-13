@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppDefinition, AppId } from "../../config/apps";
 import { hasEnteredBefore, markEntered, useDesktop } from "../../context/DesktopContext";
 import { useHavenKernel } from "../../context/HavenKernelContext";
+import { promptPwaInstall, usePwaInstallAvailable } from "../../lib/pwaInstall";
 import { DesktopIcons } from "./DesktopIcons";
 import { TransferDialog } from "./TransferDialog";
 import { ClippyAssistant } from "./clippy/ClippyAssistant";
@@ -13,6 +14,7 @@ export function Workspace() {
   const { apps, windowManager, setPhase, isInstalled, uninstallApp, viewport } = useDesktop();
   const { config, arkivProbe, entities, gates, unlockedKeys, refreshUniverse, loadingUniverse } =
     useHavenKernel();
+  const canInstallPwa = usePwaInstallAvailable();
   const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const winDRef = useRef<{ ids: string[] } | null>(null);
@@ -364,6 +366,22 @@ export function Workspace() {
                 </span>
                 <span>{loadingUniverse ? "Refreshing…" : "Refresh files"}</span>
               </button>
+              {canInstallPwa && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w98-menu-item"
+                  onClick={() => {
+                    setCtxMenu(null);
+                    void promptPwaInstall();
+                  }}
+                >
+                  <span className="menu-glyph" aria-hidden="true">
+                    📲
+                  </span>
+                  <span>Install Desktop 98…</span>
+                </button>
+              )}
               <button
                 type="button"
                 role="menuitem"

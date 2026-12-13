@@ -140,19 +140,23 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
               <rect x="1" y="7" width="7" height="2" fill="currentColor" />
             </svg>
           </button>
-          <button
-            type="button"
-            className="w98-title-button"
-            aria-label={win.maximized ? "Restore" : "Maximize"}
-            aria-pressed={win.maximized}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => windowManager.toggleMaximize(win.id)}
-          >
-            <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
-              <rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" />
-              <rect x="1" y="1" width="8" height="2" fill="currentColor" />
-            </svg>
-          </button>
+          {/* On mobile every window is already fullscreen — a Maximize toggle
+              there only flips invisible state. */}
+          {!isMobile && (
+            <button
+              type="button"
+              className="w98-title-button"
+              aria-label={win.maximized ? "Restore" : "Maximize"}
+              aria-pressed={win.maximized}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => windowManager.toggleMaximize(win.id)}
+            >
+              <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
+                <rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" />
+                <rect x="1" y="1" width="8" height="2" fill="currentColor" />
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             className="w98-title-button"

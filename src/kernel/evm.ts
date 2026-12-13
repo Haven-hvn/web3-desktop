@@ -180,9 +180,12 @@ export async function probeEvmAndFilecoinChains(): Promise<ChainProbeResult[]> {
     targets.map(async (t) => {
       const t0 = performance.now();
       try {
+        // Bounded like the Arkiv probe: one blackholed endpoint must not
+        // leave Status stuck on "Checking…" forever (Promise.all awaits all).
         const res = await fetch(t.rpcUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(8000) : undefined,
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

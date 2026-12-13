@@ -43,13 +43,21 @@ export function Workspace() {
   const closeStartMenu = useCallback(() => setStartMenuOpen(false), []);
 
   useEffect(() => {
+    let metaAlone = false;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         closeStartMenu();
         setCtxMenu(null);
       }
       if (e.key === "Meta") {
-        setStartMenuOpen((v) => !v);
+        metaAlone = true;
+      } else if (metaAlone && e.key.length === 1) {
+        metaAlone = false;
+      }
+      if (e.metaKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        metaAlone = false;
+        windowManager.minimizeAll();
       }
       if (e.altKey && e.key.toLowerCase() === "f4") {
         e.preventDefault();
@@ -57,8 +65,18 @@ export function Workspace() {
         if (id) windowManager.closeWindow(id);
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "Meta") {
+        if (metaAlone) setStartMenuOpen((v) => !v);
+        metaAlone = false;
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }, [closeStartMenu, windowManager]);
 
   const onDesktopPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {

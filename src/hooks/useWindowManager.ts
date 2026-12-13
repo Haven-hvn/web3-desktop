@@ -47,6 +47,7 @@ type WindowManagerAction =
   | { type: "close"; id: string }
   | { type: "focus"; id: string }
   | { type: "minimize"; id: string }
+  | { type: "minimizeAll" }
   | { type: "restore"; id: string }
   | { type: "toggleMaximize"; id: string; viewport: { width: number; height: number } }
   | { type: "move"; id: string; x: number; y: number }
@@ -111,6 +112,13 @@ function reducer(state: WindowManagerState, action: WindowManagerAction): Window
       const active =
         state.activeWindowId === action.id ? topmostVisible(windows) : state.activeWindowId;
       return { ...state, windows, activeWindowId: active };
+    }
+    case "minimizeAll": {
+      return {
+        ...state,
+        windows: state.windows.map((w) => ({ ...w, minimized: true })),
+        activeWindowId: null,
+      };
     }
     case "restore": {
       const zIndex = state.zCounter + 1;
@@ -328,6 +336,7 @@ export function useWindowManager(
       closeWindow: (id: string) => dispatch({ type: "close", id }),
       focusWindow: (id: string) => dispatch({ type: "focus", id }),
       minimizeWindow: (id: string) => dispatch({ type: "minimize", id }),
+      minimizeAll: () => dispatch({ type: "minimizeAll" }),
       restoreWindow: (id: string) => dispatch({ type: "restore", id }),
       toggleMaximize: (id: string) => dispatch({ type: "toggleMaximize", id, viewport }),
       moveWindow: (id: string, x: number, y: number) => dispatch({ type: "move", id, x, y }),

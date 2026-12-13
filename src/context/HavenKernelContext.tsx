@@ -138,6 +138,13 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   const configRef = useRef(config);
   configRef.current = config;
 
+  const walletRef = useRef(wallet);
+  walletRef.current = wallet;
+
+  // One signature prompt per gate at a time: a double-click (Explorer + Wallet
+  // windows both offer Unlock) must not spawn two competing wallet prompts.
+  const unlockInFlightRef = useRef<Map<string, Promise<UnlockedEpochEntry>>>(new Map());
+
   const entitiesRef = useRef(entities);
   entitiesRef.current = entities;
 
@@ -246,6 +253,19 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   // Sync wagmi/Reown account into wallet state (single source; watch-only wins).
   useEffect(() => {
     let cancelled = false;
+    // Identity changed under us (account switch in the extension, reconnect as
+    // someone else): keys unlocked by the previous wallet must not carry over.
+    const prevAddress = walletRef.current.address;
+    if (
+      wagmiConnected &&
+      wagmiAddress &&
+      prevAddress &&
+      prevAddress.toLowerCase() !== wagmiAddress.toLowerCase()
+    ) {
+      setUnlockedMap({});
+      setGateTokenMeta({});
+      setUnlockError(null);
+    }
     if (wagmiConnected && wagmiAddress && connector) {
       const resolveProvider = (): Promise<unknown> => {
         if (typeof connector.getProvider === "function") {
@@ -285,7 +305,17 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
           );
         });
     } else if (!wagmiConnected) {
-      setWallet((prev) => (prev.watchOnly ? prev : { address: null, chainId: null, walletName: null, watchOnly: false, provider: null }));
+      const prev = walletRef.current;
+      if (!prev.watchOnly) {
+        // Signing wallet went away (disconnect in modal/extension): its
+        // unlocked keys and membership checks belong to that identity only.
+        if (prev.address) {
+          setUnlockedMap({});
+          setGateTokenMeta({});
+          setUnlockError(null);
+        }
+        setWallet({ address: null, chainId: null, walletName: null, watchOnly: false, provider: null });
+      }
     }
     return () => {
       cancelled = true;
@@ -361,6 +391,13 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     if (!/^0x[0-9a-fA-F]{40}$/.test(clean)) {
       throw new Error("That doesn't look like an address — it should start with 0x and be 42 characters.");
     }
+    // Peeking at a different address must not inherit the previous wallet's keys.
+    const prevAddress = walletRef.current.address;
+    if (prevAddress && prevAddress.toLowerCase() !== clean.toLowerCase()) {
+      setUnlockedMap({});
+      setGateTokenMeta({});
+      setUnlockError(null);
+    }
     setWallet({
       address: clean,
       chainId: 1,
@@ -371,6 +408,12 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const disconnectWallet = useCallback(() => {
+    // Clear local identity first: wagmi disconnect alone leaves a peek-only
+    // address (and any unlocked keys) stuck on screen with a dead button.
+    setUnlockedMap({});
+    setGateTokenMeta({});
+    setUnlockError(null);
+    setWallet({ address: null, chainId: null, walletName: null, watchOnly: false, provider: null });
     disconnect();
   }, [disconnect]);
 
@@ -390,31 +433,40 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     async (gate: HavenGateRef, epoch?: number): Promise<UnlockedEpochEntry> => {
       const existing = findUnlockedKey(gate, epoch);
       if (existing) return existing;
-      if (!wallet.address || !wallet.provider || wallet.watchOnly) {
+      const signingProvider = wallet.provider;
+      const signingAddress = wallet.address;
+      if (!signingAddress || !signingProvider || wallet.watchOnly) {
         throw new Error(
           "Connect a wallet that can sign (MetaMask, Rabby, etc.) — unlocking takes one signature and costs no gas.",
         );
       }
       const keyId = epochKeyringId(gate, epoch ?? gate.epoch ?? currentEpochNow());
+      const inFlight = unlockInFlightRef.current.get(keyId);
+      if (inFlight) return inFlight;
       setUnlockingGateKey(keyId);
       setUnlockError(null);
-      try {
-        const entry = await unlockGateEpochV3({
-          config: configRef.current,
-          gate,
-          epoch,
-          provider: wallet.provider,
-          evmAddress: wallet.address,
-        });
-        setUnlockedMap((prev) => ({ ...prev, [entry.cacheKey]: entry }));
-        return entry;
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        setUnlockError(msg);
-        throw err;
-      } finally {
-        setUnlockingGateKey(null);
-      }
+      const promise = (async () => {
+        try {
+          const entry = await unlockGateEpochV3({
+            config: configRef.current,
+            gate,
+            epoch,
+            provider: signingProvider,
+            evmAddress: signingAddress,
+          });
+          setUnlockedMap((prev) => ({ ...prev, [entry.cacheKey]: entry }));
+          return entry;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          setUnlockError(msg);
+          throw err;
+        } finally {
+          unlockInFlightRef.current.delete(keyId);
+          setUnlockingGateKey((cur) => (cur === keyId ? null : cur));
+        }
+      })();
+      unlockInFlightRef.current.set(keyId, promise);
+      return promise;
     },
     [findUnlockedKey, wallet],
   );
@@ -640,13 +692,6 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
         threshold: k.threshold,
         epoch: k.epoch,
       })),
-    );
-  }, [unlockedKeys]);
-
-  useEffect(() => {
-    bridgeHostRef.current?.broadcast(
-      "keyringChanged",
-      unlockedKeys.map((k) => k.gateKey),
     );
   }, [unlockedKeys]);
 

@@ -30,7 +30,9 @@ import {
   getMediaCacheStats,
   type MediaCacheStats,
 } from "../kernel/mediaCache";
-import { useAccount, useDisconnect } from "wagmi";
+import { useAccount, useConfig, useDisconnect } from "wagmi";
+import { connect as wagmiConnect } from "wagmi/actions";
+import { injectedConnector } from "../config/wagmi";
 import { openWalletModal } from "../lib/reown";
 import {
   buildGateDirectory,
@@ -118,6 +120,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   const transferTimersRef = useRef<Map<string, number>>(new Map());
 
   const { address: wagmiAddress, chainId: wagmiChainId, isConnected: wagmiConnected, connector } = useAccount();
+  const wagmiConfigNow = useConfig();
   const { disconnect } = useDisconnect();
   const [wallet, setWallet] = useState<WalletState>({
     address: null,
@@ -506,10 +509,17 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connectWallet = useCallback(async () => {
-    if (!(await openWalletModal())) {
-      throw new Error("Wallet connection isn't available here right now — paste an address to peek instead.");
+    if (await openWalletModal()) return;
+    // No WalletConnect project configured (local/fork builds): connect the
+    // browser extension directly instead of failing outright. The boot
+    // config's injected connector is the same instance this config holds
+    // whenever the AppKit swap hasn't happened (no projectId ⇒ no swap).
+    try {
+      await wagmiConnect(wagmiConfigNow, { connector: injectedConnector });
+    } catch {
+      throw new Error("Couldn't connect a wallet here — install MetaMask/Rabby, or paste an address to peek instead.");
     }
-  }, []);
+  }, [wagmiConfigNow]);
 
   const setWatchAddress = useCallback((address: string) => {
     const clean = address.trim();

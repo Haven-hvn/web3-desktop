@@ -1,25 +1,29 @@
 import { QueryClient } from "@tanstack/react-query";
-import { getProjectId, networks, wagmiAdapter } from "../config/wagmi";
+import { getAppKitAdapter, getProjectId, swapWagmiConfig } from "../config/wagmi";
 
 export const queryClient = new QueryClient();
 
-// The AppKit modal bundle (ModalController + wallet UI chunks, ~600KB) is
-// created lazily on first connect instead of at module scope: previously
-// the static @reown/appkit/react import put all of it in the entry preload
-// graph, so every first load paid for wallet UI nobody had asked for yet.
-// The wagmi adapter above stays eager (account state needs it); only the
-// modal UI is deferred. Note <appkit-button> elsewhere only becomes
-// functional after the first openWalletModal() call registers it — the
-// explicit Connect buttons call this first, so the flow is unaffected.
+// Everything wallet-UI-shaped is created lazily on first connect: the boot
+// wagmi config is injected-only (see config/wagmi.ts), and both the AppKit
+// adapter and the modal UI chunks load here, on demand. The adapter's wagmi
+// config is swapped into the provider BEFORE the modal opens, so account
+// state (useAccount in the kernel) tracks the modal's connects. Note
+// <appkit-button> elsewhere only becomes functional after the first
+// openWalletModal() call registers it — the explicit Connect buttons call
+// this first, so the flow is unaffected.
 let modalPromise: Promise<{ open: () => Promise<void> } | null> | null = null;
 
 export function openWalletModal(): Promise<boolean> {
   if (!getProjectId()) return Promise.resolve(false);
   modalPromise ??= (async () => {
     try {
-      const { createAppKit } = await import("@reown/appkit/react");
+      const [{ createAppKit }, { adapter, wagmiConfig, networks }] = await Promise.all([
+        import("@reown/appkit/react"),
+        getAppKitAdapter(),
+      ]);
+      swapWagmiConfig(wagmiConfig);
       return createAppKit({
-        adapters: [wagmiAdapter],
+        adapters: [adapter],
         projectId: getProjectId(),
         networks,
         metadata: {

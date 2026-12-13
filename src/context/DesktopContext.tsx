@@ -10,6 +10,7 @@ import {
 } from "react";
 import { APP_CATALOG, type AppDefinition, type AppId } from "../config/apps";
 import {
+  sanitizeRoutePath,
   useWindowManager,
   type WindowLaunchParams,
   type WindowManager,
@@ -171,7 +172,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
       if (!isAllowedBridgeOrigin(ev.origin)) return;
-      const data = ev.data as { type?: string; appId?: AppId; params?: WindowLaunchParams } | null;
+      const data = ev.data as
+        | { type?: string; appId?: AppId; params?: WindowLaunchParams; path?: string }
+        | null;
       if (!data || typeof data !== "object") return;
       if (data.type === "HAVEN_OS_GET_CONTEXT" && ev.source && "postMessage" in ev.source) {
         (ev.source as Window).postMessage(
@@ -195,11 +198,49 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
           data.appId === "shutdown";
         if (isSystemApp && !isSameOriginBridgeOrigin(ev.origin)) return;
         openWith(data.appId, data.params ?? {});
+      } else if (data.type === "HAVEN_OS_ROUTE" && typeof data.path === "string") {
+        // A routed iframe app (the boards) reports its current in-app path so
+        // session restore can reopen it at the same page. The sender is
+        // pinned by its allowlisted origin → app; the path is validated to a
+        // plain relative route before it can influence any iframe URL, and
+        // the update is quiet (no focus/z-order churn while navigating).
+        const path = sanitizeRoutePath(data.path);
+        if (!path) return;
+        let appId: AppId | undefined;
+        for (const [id, mount] of Object.entries(config.appMounts)) {
+          try {
+            if (new URL(mount.url, window.location.href).origin === ev.origin) {
+              appId = id as AppId;
+              break;
+            }
+          } catch {
+            // unparsable mount URL: keep looking
+          }
+        }
+        if (!appId) {
+          for (const def of Object.values(APP_CATALOG)) {
+            if (def.render.kind !== "iframe") continue;
+            try {
+              if (new URL(def.render.url).origin === ev.origin) {
+                appId = def.id;
+                break;
+              }
+            } catch {
+              // ignore
+            }
+          }
+        }
+        if (!appId) return;
+        for (const w of windowManager.windows.filter((win) => win.appId === appId)) {
+          if (w.launchParams?.path !== path) {
+            windowManager.updateLaunchParamsQuiet(w.id, { ...w.launchParams, path });
+          }
+        }
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [config.arkivRpcUrl, config.havenAolCanisterId, wallet.address, entities.length, openWith]);
+  }, [config.arkivRpcUrl, config.havenAolCanisterId, config.appMounts, wallet.address, entities.length, openWith]);
 
   const apps = useMemo(
     () =>

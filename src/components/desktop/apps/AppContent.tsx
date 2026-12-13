@@ -64,10 +64,17 @@ function buildIframeUrl(
   entityKey?: string,
   tab?: string,
   token?: string,
+  path?: string,
 ): string {
-  if (!gateKey && !entityKey && !tab && !token) return baseUrl;
+  if (!gateKey && !entityKey && !tab && !token && !path) return baseUrl;
   try {
     const resolved = new URL(baseUrl, window.location.href);
+    if (path) {
+      // In-app route reported by a routed iframe app (see DesktopContext
+      // HAVEN_OS_ROUTE handling); sanitized before it ever reaches here.
+      const basePath = resolved.pathname.replace(/\/+$/, "");
+      resolved.pathname = `${basePath}${path}`;
+    }
     if (gateKey) resolved.searchParams.set("gateKey", gateKey);
     if (entityKey) resolved.searchParams.set("entityKey", entityKey);
     if (tab) resolved.searchParams.set("tab", tab);
@@ -173,12 +180,12 @@ export function AppContent({ window: win, app }: AppContentProps) {
   const initialSrcRef = useRef<string | null>(null);
   const iframeSrc = useMemo(() => {
     if (!isIframe) return "";
-    const next = buildIframeUrl(baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token);
+    const next = buildIframeUrl(baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token, win.launchParams?.path);
     if (initialSrcRef.current === null || !initialSrcRef.current.startsWith(baseUrl)) {
       initialSrcRef.current = next;
     }
     return initialSrcRef.current;
-  }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token]);
+  }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token, win.launchParams?.path]);
 
   // Forward deep-link changes (e.g. "Open in Fairhaven" from Gate Explorer) to an already-open iframe.
   // Also re-sent from the iframe's onLoad below: on a cold open this first effect

@@ -14,6 +14,20 @@ export interface WindowLaunchParams {
   tab?: string;
   /** e.g. a token address for HavenTrade deep links (?app=haven-trade&tab=trade&token=0x…) */
   token?: string;
+  /** In-app route for routed iframe apps (boards), reported by the framed
+   * app so a restored session reopens at the same page. Relative only. */
+  path?: string;
+}
+
+/** Validate an in-app route reported by a framed app / restored from storage.
+ * Relative paths only — no schemes, no protocol-relative hosts, no traversal. */
+export function sanitizeRoutePath(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const p = raw.trim();
+  if (!p || p.length > 300) return undefined;
+  if (!p.startsWith("/") || p.startsWith("//")) return undefined;
+  if (p.includes("\\") || p.includes("..") || /[\u0000-\u001f\u007f]/.test(p)) return undefined;
+  return p;
 }
 
 export interface WindowInstance extends WindowGeometry {
@@ -53,7 +67,8 @@ type WindowManagerAction =
   | { type: "move"; id: string; x: number; y: number }
   | { type: "resize"; id: string; geometry: WindowGeometry }
   | { type: "setTitle"; id: string; title: string }
-  | { type: "updateParams"; id: string; launchParams: WindowLaunchParams };
+  | { type: "updateParams"; id: string; launchParams: WindowLaunchParams }
+  | { type: "updateParamsQuiet"; id: string; launchParams: WindowLaunchParams };
 
 function isMinimized(state: WindowManagerState, id: string): boolean {
   return state.windows.some((w) => w.id === id && w.minimized);
@@ -186,6 +201,17 @@ function reducer(state: WindowManagerState, action: WindowManagerAction): Window
         zCounter: zIndex,
       };
     }
+    case "updateParamsQuiet": {
+      // Session bookkeeping only (e.g. an iframe reporting its current route
+      // for restore): never raise, focus, or un-minimize the window — the
+      // user may be reading a different window while this one navigates.
+      return {
+        ...state,
+        windows: state.windows.map((w) =>
+          w.id === action.id ? { ...w, launchParams: action.launchParams } : w,
+        ),
+      };
+    }
   }
 }
 
@@ -228,6 +254,8 @@ function sanitizeLaunchParams(raw: unknown): WindowLaunchParams | undefined {
     const v = src[k];
     if (typeof v === "string" && v) out[k] = v;
   }
+  const path = sanitizeRoutePath(src.path);
+  if (path) out.path = path;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -514,6 +542,8 @@ export function useWindowManager(
       resizeWindow: (id: string, geometry: WindowGeometry) =>
         dispatch({ type: "resize", id, geometry }),
       setWindowTitle: (id: string, title: string) => dispatch({ type: "setTitle", id, title }),
+      updateLaunchParamsQuiet: (id: string, launchParams: WindowLaunchParams) =>
+        dispatch({ type: "updateParamsQuiet", id, launchParams }),
     }),
     [state, openApp, openSideBySide, viewport],
   );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { loadPersistedWindows } from "./useWindowManager.ts";
+import { loadPersistedWindows, sanitizeRoutePath } from "./useWindowManager.ts";
 
 const STORAGE_KEY = "haven-os:open-windows:v1";
 
@@ -142,5 +142,35 @@ describe("loadPersistedWindows (session restore)", () => {
     const [w] = loadPersistedWindows(new Set(["explorer"]), 1200).windows;
     assert.equal(w.maximized, true);
     assert.deepEqual(w.restore, { x: 30, y: 40, width: 700, height: 450 });
+  });
+});
+
+describe("sanitizeRoutePath", () => {
+  it("accepts plain relative board routes (with query)", () => {
+    assert.equal(sanitizeRoutePath("/board?b=meta"), "/board?b=meta");
+    assert.equal(sanitizeRoutePath("/r/meta/"), "/r/meta/");
+    assert.equal(sanitizeRoutePath("/comments/?id=0xabc"), "/comments/?id=0xabc");
+  });
+
+  it("rejects absolute, protocol-relative, traversal and junk routes", () => {
+    assert.equal(sanitizeRoutePath("https://evil.example/phish"), undefined);
+    assert.equal(sanitizeRoutePath("//evil.example/phish"), undefined);
+    assert.equal(sanitizeRoutePath("/../secret"), undefined);
+    assert.equal(sanitizeRoutePath("/board/../../etc"), undefined);
+    assert.equal(sanitizeRoutePath("board?b=x"), undefined);
+    assert.equal(sanitizeRoutePath(""), undefined);
+    assert.equal(sanitizeRoutePath(42), undefined);
+    assert.equal(sanitizeRoutePath(undefined), undefined);
+    assert.equal(sanitizeRoutePath(`/${"a".repeat(400)}`), undefined);
+  });
+
+  it("restores a persisted in-app route, drops a hostile one", () => {
+    stubStorage(persisted([win({ id: "ok", launchParams: { path: "/board?b=meta" } })]));
+    const [w] = loadPersistedWindows(new Set(["explorer"]), 1200).windows;
+    assert.equal(w.launchParams?.path, "/board?b=meta");
+
+    stubStorage(persisted([win({ id: "bad", launchParams: { path: "//evil.example" } })]));
+    const [bad] = loadPersistedWindows(new Set(["explorer"]), 1200).windows;
+    assert.equal(bad.launchParams?.path, undefined);
   });
 });

@@ -323,7 +323,8 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
                 </div>
               </div>
             ) : (
-              engineState.messages.map((msg) => {
+              // Bubble shows the recent window; the Chat app pages deeper.
+              engineState.messages.slice(-100).map((msg) => {
                 const parsed =
                   msg.role === "agent"
                     ? parseAgentActions(msg.content)

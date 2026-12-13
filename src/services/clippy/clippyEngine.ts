@@ -46,6 +46,14 @@ export type ClippyConnectionStatus =
 /** Post-trim length cap for the shared send path (D5). Over-cap sends fail. */
 export const CLIPPY_MESSAGE_MAX_LENGTH = 500;
 
+/**
+ * Retention caps for a long-lived desktop tab: the room history load and
+ * the live stream otherwise accumulate messages (and seen ids) forever.
+ * Only the most recent window is kept; surfaces already page/slice from it.
+ */
+const MAX_RETAINED_MESSAGES = 500;
+const MAX_SEEN_IDS = 5000;
+
 export interface ClippyPeer {
   inboxId: string;
   address: string;
@@ -224,6 +232,22 @@ export class ClippyEngine {
     this.state = { ...this.state, ...patch };
     for (const fn of this.listeners) {
       fn(this.state);
+    }
+  }
+
+  /** Keep only the most recent window of messages (see MAX_RETAINED_MESSAGES). */
+  private retainRecent(messages: ClippyMessage[]): ClippyMessage[] {
+    return messages.length > MAX_RETAINED_MESSAGES
+      ? messages.slice(-MAX_RETAINED_MESSAGES)
+      : messages;
+  }
+
+  /** Bound the dedupe set FIFO-style (Set iterates in insertion order). */
+  private pruneSeenIds(): void {
+    while (this.seenMessageIds.size > MAX_SEEN_IDS) {
+      const oldest = this.seenMessageIds.values().next().value;
+      if (oldest === undefined) break;
+      this.seenMessageIds.delete(oldest);
     }
   }
 
@@ -683,13 +707,14 @@ export class ClippyEngine {
       initialMessages.push(this.toClippyMessage(raw, group.id));
     }
     initialMessages.sort((a, b) => a.timestamp - b.timestamp);
+    this.pruneSeenIds();
 
     // Publish initial history immediately so messages arriving on the stream
     // during the settle window append cleanly rather than getting overwritten.
     this.setState({
       statusDetail: "Almost there…",
       groupId: group.id,
-      messages: initialMessages,
+      messages: this.retainRecent(initialMessages),
     });
 
     // Start live stream before unlocking composer so early replies aren't missed
@@ -739,8 +764,9 @@ export class ClippyEngine {
           }
 
           const mapped = this.toClippyMessage(msg, group.id);
+          this.pruneSeenIds();
           this.setState({
-            messages: [...this.state.messages, mapped],
+            messages: this.retainRecent([...this.state.messages, mapped]),
           });
         }
       } catch (err) {
@@ -763,9 +789,10 @@ export class ClippyEngine {
         this.seenMessageIds.add(raw.id);
         extra.push(this.toClippyMessage(raw, group.id));
       }
+      this.pruneSeenIds();
       if (extra.length > 0) {
         const merged = [...this.state.messages, ...extra].sort((a, b) => a.timestamp - b.timestamp);
-        this.setState({ messages: merged });
+        this.setState({ messages: this.retainRecent(merged) });
       }
     } catch {
       // Best-effort catch-up

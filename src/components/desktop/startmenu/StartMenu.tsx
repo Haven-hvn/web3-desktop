@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { START_MENU_CATEGORIES, type AppCategory } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
@@ -33,6 +33,11 @@ export function StartMenu({ onClose }: StartMenuProps) {
   const { wallet } = useHavenKernel();
   const canInstall = usePwaInstallAvailable();
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const matches = (name: string, ...texts: string[]) =>
+    !q || [name, ...texts].join(" ").toLowerCase().includes(q);
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -45,7 +50,7 @@ export function StartMenu({ onClose }: StartMenuProps) {
   }, [onClose]);
 
   useEffect(() => {
-    menuRef.current?.querySelector<HTMLButtonElement>("button.w98-menu-item")?.focus();
+    searchRef.current?.focus();
   }, []);
 
   const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -57,6 +62,15 @@ export function StartMenu({ onClose }: StartMenuProps) {
       e.stopPropagation();
       onClose();
       document.getElementById("start-menu-button")?.focus();
+      return;
+    }
+    if (e.key === "Enter" && document.activeElement === searchRef.current) {
+      // Enter in the search box opens the first match (apps first, then the
+      // footer shortcuts, in render order).
+      e.preventDefault();
+      menuRef.current
+        ?.querySelector<HTMLButtonElement>("button.w98-menu-item:not(:disabled)")
+        ?.click();
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -74,7 +88,17 @@ export function StartMenu({ onClose }: StartMenuProps) {
     next?.focus();
   };
 
-  const categoryApps = (cat: AppCategory) => apps.filter((a) => a.category === cat);
+  const categoryApps = (cat: AppCategory) =>
+    apps.filter(
+      (a) => a.category === cat && matches(a.name, a.description, a.category, ...(a.handles ?? [])),
+    );
+  const anyMatch =
+    START_MENU_CATEGORIES.some((c) => categoryApps(c).length > 0) ||
+    matches("Settings") ||
+    matches("Wallet") ||
+    matches("About") ||
+    matches("Two boards side by side") ||
+    matches("Shut Down");
 
   return (
     <div
@@ -92,6 +116,18 @@ export function StartMenu({ onClose }: StartMenuProps) {
       </div>
 
       <div className="start-menu-content">
+        <div style={{ padding: "2px 8px 6px" }}>
+          <input
+            ref={searchRef}
+            type="search"
+            className="w98-field"
+            style={{ width: "100%" }}
+            placeholder="Search apps…"
+            aria-label="Search apps"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         {/* Flat list: every app is one click away — no flyout submenu to
             hunt through (categories are just headings now). */}
         <div>
@@ -131,63 +167,79 @@ export function StartMenu({ onClose }: StartMenuProps) {
           })}
         </div>
 
+        {q && !anyMatch && (
+          <div className="w98-menu-item" aria-disabled="true" style={{ cursor: "default", opacity: 0.7 }}>
+            No apps match “{query.trim()}”
+          </div>
+        )}
+
         <div className="w98-menu-separator" style={{ marginTop: "auto" }} />
 
-        <button
-          type="button"
-          role="menuitem"
-          className="w98-menu-item"
-          onClick={() => {
-            windowManager.openSideBySide("fairhaven", "redhaven");
-            onClose();
-          }}
-        >
-          <span className="menu-glyph">🪟</span>
-          <span>Two boards side by side</span>
-        </button>
+        {matches("Two boards side by side") && (
+          <button
+            type="button"
+            role="menuitem"
+            className="w98-menu-item"
+            onClick={() => {
+              windowManager.openSideBySide("fairhaven", "redhaven");
+              onClose();
+            }}
+          >
+            <span className="menu-glyph">🪟</span>
+            <span>Two boards side by side</span>
+          </button>
+        )}
 
-        <button
-          type="button"
-          role="menuitem"
-          className="w98-menu-item"
-          onClick={() => {
-            windowManager.openApp("settings");
-            onClose();
-          }}
-        >
-          <span className="menu-glyph">⚙️</span>
-          <span>Settings</span>
-        </button>
+        {/* While searching, Settings/Wallet already appear in the app list
+            above — these footer duplicates only show unfiltered. */}
+        {!q && (
+          <>
+            <button
+              type="button"
+              role="menuitem"
+              className="w98-menu-item"
+              onClick={() => {
+                windowManager.openApp("settings");
+                onClose();
+              }}
+            >
+              <span className="menu-glyph">⚙️</span>
+              <span>Settings</span>
+            </button>
 
-        <button
-          type="button"
-          role="menuitem"
-          className="w98-menu-item"
-          onClick={() => {
-            windowManager.openApp("wallet");
-            onClose();
-          }}
-        >
-          <span className="menu-glyph">🔑</span>
-          <span>
-            Wallet ({wallet.address ? shortAddress(wallet.address) : "not connected"})
-          </span>
-        </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="w98-menu-item"
+              onClick={() => {
+                windowManager.openApp("wallet");
+                onClose();
+              }}
+            >
+              <span className="menu-glyph">🔑</span>
+              <span>
+                Wallet ({wallet.address ? shortAddress(wallet.address) : "not connected"})
+              </span>
+            </button>
+          </>
+        )}
 
-        <button
-          type="button"
-          role="menuitem"
-          className="w98-menu-item"
-          onClick={() => {
-            windowManager.openApp("about");
-            onClose();
-          }}
-        >
-          <span className="menu-glyph">🏛️</span>
-          <span>About</span>
-        </button>
+        {matches("About") && (
+          <button
+            type="button"
+            role="menuitem"
+            className="w98-menu-item"
+            onClick={() => {
+              windowManager.openApp("about");
+              onClose();
+            }}
+          >
+            <span className="menu-glyph">🏛️</span>
+            <span>About</span>
+          </button>
+        )}
 
-        {canInstall && (
+        {canInstall && matches("Install Desktop 98") && (
           <button
             type="button"
             role="menuitem"
@@ -202,15 +254,16 @@ export function StartMenu({ onClose }: StartMenuProps) {
           </button>
         )}
 
-        <button
-          type="button"
-          role="menuitem"
-          className="w98-menu-item"
-          onClick={() => {
-            windowManager.openApp("shutdown", { centered: true });
-            onClose();
-          }}
-        >
+        {matches("Shut Down") && (
+          <button
+            type="button"
+            role="menuitem"
+            className="w98-menu-item"
+            onClick={() => {
+              windowManager.openApp("shutdown", { centered: true });
+              onClose();
+            }}
+          >
           <span className="menu-glyph" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
             <svg
               width="13"
@@ -226,8 +279,9 @@ export function StartMenu({ onClose }: StartMenuProps) {
               <path d="M4.2 4.6a5.2 5.2 0 1 0 7.6 0" />
             </svg>
           </span>
-          <span>Shut Down…</span>
-        </button>
+            <span>Shut Down…</span>
+          </button>
+        )}
       </div>
     </div>
   );

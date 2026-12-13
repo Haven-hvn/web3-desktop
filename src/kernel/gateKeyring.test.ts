@@ -5,7 +5,9 @@ import {
   loadPersistedGateKeyring,
   persistGateKeyring,
   type UnlockedEpochEntry,
-} from "./aol.ts";
+} from "./gateKeyring.ts";
+
+const load = () => loadPersistedGateKeyring((b) => VetKey.deserialize(b));
 
 const STORAGE_KEY = "haven-os:gate-keyring:v1";
 // BLS12-381 G1 generator, compressed (48 bytes) — a valid VetKey payload.
@@ -48,16 +50,16 @@ function persisted(entries: unknown[]): string {
 describe("persisted gate keyring", () => {
   it("returns {} when nothing is stored or storage is malformed", () => {
     stubStorage(null);
-    assert.deepEqual(loadPersistedGateKeyring(), {});
+    assert.deepEqual(load(), {});
     stubStorage("{broken");
-    assert.deepEqual(loadPersistedGateKeyring(), {});
+    assert.deepEqual(load(), {});
     stubStorage(JSON.stringify({ entries: 42 }));
-    assert.deepEqual(loadPersistedGateKeyring(), {});
+    assert.deepEqual(load(), {});
   });
 
   it("loads a valid entry with a working VetKey", () => {
     stubStorage(persisted([validEntry()]));
-    const map = loadPersistedGateKeyring();
+    const map = load();
     const entry = map[`EthMainnet:${TOKEN}:1:7`];
     assert.ok(entry);
     assert.equal(entry.unlockedBy, OWNER);
@@ -78,7 +80,7 @@ describe("persisted gate keyring", () => {
         null,
       ]),
     );
-    assert.deepEqual(loadPersistedGateKeyring(), {});
+    assert.deepEqual(load(), {});
   });
 
   it("round-trips through persistGateKeyring", () => {
@@ -96,7 +98,7 @@ describe("persisted gate keyring", () => {
     };
     persistGateKeyring({ [entry.cacheKey]: entry });
     assert.ok(map.get(STORAGE_KEY));
-    const loaded = loadPersistedGateKeyring();
+    const loaded = load();
     assert.equal(loaded[entry.cacheKey]?.vetKey.serialize().length, 48);
     assert.equal(loaded[entry.cacheKey]?.unlockedBy, entry.unlockedBy);
   });

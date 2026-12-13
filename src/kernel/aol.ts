@@ -17,114 +17,12 @@ import { currentEpochNow, type HavenEntity, type HavenGateRef } from "./protocol
 export { decryptFileFee, decryptFileFeeRange, deriveFeeKid, encryptFileFee, isFeeEnvelope } from "./fee.ts";
 export { closeFeeStreamSession, ensureFeeStreamServiceWorker, FeeStreamingSession } from "./feeStream.ts";
 
-export interface UnlockedEpochEntry {
-  cacheKey: string;
-  gateKey: string;
-  chainVariant: HavenAolChain;
-  tokenAddress: string;
-  threshold: string;
-  epoch: number;
-  unlockedBy: string;
-  unlockedAt: number;
-  vetKey: VetKey;
-}
-
-// --- Persisted gate keyring -------------------------------------------------
-// The product promise is "unlock once per folder" — unlocks stay on this
-// device for the epoch. Keeping the keyring only in memory made every page
-// reload re-lock every folder and demand a fresh signature per folder, so
-// serialized VetKeys are stored on this device, each bound to the wallet
-// address that unlocked it (`unlockedBy`). The kernel prunes entries whose
-// address no longer matches the connected/peeking identity, and disconnect
-// or "Forget unlocked folders" clears the map (and this storage) wholesale.
-const GATE_KEYRING_STORAGE_KEY = "haven-os:gate-keyring:v1";
-const GATE_KEYRING_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
-const GATE_KEYRING_MAX_ENTRIES = 64;
-
-interface PersistedGateKeyEntry {
-  cacheKey: string;
-  gateKey: string;
-  chainVariant: string;
-  tokenAddress: string;
-  threshold: string;
-  epoch: number;
-  unlockedBy: string;
-  unlockedAt: number;
-  vetKeyBase64: string;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-
-export function loadPersistedGateKeyring(): Record<string, UnlockedEpochEntry> {
-  try {
-    const raw = localStorage.getItem(GATE_KEYRING_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as { entries?: PersistedGateKeyEntry[] };
-    if (!Array.isArray(parsed.entries)) return {};
-    const now = Date.now();
-    const map: Record<string, UnlockedEpochEntry> = {};
-    for (const e of parsed.entries) {
-      if (
-        typeof e?.cacheKey !== "string" || !e.cacheKey ||
-        typeof e?.gateKey !== "string" || !e.gateKey ||
-        typeof e?.chainVariant !== "string" || !e.chainVariant ||
-        typeof e?.tokenAddress !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(e.tokenAddress) ||
-        typeof e?.threshold !== "string" || !/^\d+$/.test(e.threshold) ||
-        typeof e?.epoch !== "number" || !Number.isInteger(e.epoch) || e.epoch < 0 ||
-        typeof e?.unlockedBy !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(e.unlockedBy) ||
-        typeof e?.unlockedAt !== "number" || !Number.isFinite(e.unlockedAt) ||
-        now - e.unlockedAt < 0 || now - e.unlockedAt > GATE_KEYRING_MAX_AGE_MS ||
-        typeof e?.vetKeyBase64 !== "string" || !e.vetKeyBase64
-      ) {
-        continue;
-      }
-      try {
-        map[e.cacheKey] = {
-          cacheKey: e.cacheKey,
-          gateKey: e.gateKey,
-          chainVariant: e.chainVariant as HavenAolChain,
-          tokenAddress: e.tokenAddress.toLowerCase(),
-          threshold: e.threshold,
-          epoch: e.epoch,
-          unlockedBy: e.unlockedBy,
-          unlockedAt: e.unlockedAt,
-          vetKey: VetKey.deserialize(base64ToBytes(e.vetKeyBase64)),
-        };
-      } catch {
-        // Corrupt entry: skip it rather than failing the whole keyring.
-      }
-    }
-    return map;
-  } catch {
-    return {};
-  }
-}
-
-export function persistGateKeyring(map: Record<string, UnlockedEpochEntry>): void {
-  try {
-    const entries: PersistedGateKeyEntry[] = Object.values(map)
-      .sort((a, b) => b.unlockedAt - a.unlockedAt)
-      .slice(0, GATE_KEYRING_MAX_ENTRIES)
-      .map((e) => ({
-        cacheKey: e.cacheKey,
-        gateKey: e.gateKey,
-        chainVariant: String(e.chainVariant),
-        tokenAddress: e.tokenAddress.toLowerCase(),
-        threshold: e.threshold,
-        epoch: e.epoch,
-        unlockedBy: e.unlockedBy,
-        unlockedAt: e.unlockedAt,
-        vetKeyBase64: bytesToBase64(e.vetKey.serialize()),
-      }));
-    localStorage.setItem(GATE_KEYRING_STORAGE_KEY, JSON.stringify({ version: 1, entries }));
-  } catch {
-    // Storage full/unavailable: keyring stays in memory for this session.
-  }
-}
+// The gate keyring's storage format lives in ./gateKeyring.ts (pure, no SDK
+// imports) so the entry graph stays light; this module (ICP agent + VetKD +
+// fee-stream) is loaded lazily on first unlock. Re-exported for existing
+// importers.
+export { epochKeyringId, type UnlockedEpochEntry } from "./gateKeyring.ts";
+import { epochKeyringId, type UnlockedEpochEntry } from "./gateKeyring.ts";
 
 
 function bytesToHex(bytes: Uint8Array): `0x${string}` {
@@ -149,10 +47,6 @@ function base64ToBytes(b64: string): Uint8Array {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
-}
-
-export function epochKeyringId(gate: HavenGateRef, epoch: number): string {
-  return `${gate.chainVariant}:${gate.tokenAddress.toLowerCase()}:${gate.threshold}:${epoch}`;
 }
 
 async function computeDerivationInputV3(

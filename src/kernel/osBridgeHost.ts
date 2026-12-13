@@ -1,4 +1,4 @@
-import type { UnlockedEpochEntry } from "./aol";
+import type { UnlockedEpochEntry } from "./gateKeyring";
 import type { HavenOsConfig } from "./config";
 import type { Eip1193Provider } from "./evm";
 import {

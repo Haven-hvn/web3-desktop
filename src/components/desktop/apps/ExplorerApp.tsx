@@ -3,7 +3,7 @@ import { APP_CATALOG } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { plainErrorMessage } from "../../../lib/plainError";
-import { epochKeyringId } from "../../../kernel/aol";
+import { epochKeyringId } from "../../../kernel/gateKeyring";
 import { copyTextToClipboard } from "../../../lib/copyText";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
 import {

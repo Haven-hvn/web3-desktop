@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
-import { epochKeyringId } from "../../../kernel/aol";
+import { epochKeyringId } from "../../../kernel/gateKeyring";
 import { CHAINS, currentEpochNow, shortAddress } from "../../../kernel/protocol";
 import { plainErrorMessage } from "../../../lib/plainError";
 

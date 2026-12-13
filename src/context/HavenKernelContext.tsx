@@ -10,11 +10,11 @@ import {
 } from "react";
 import {
   epochKeyringId,
-  loadPersistedGateKeyring,
+  materializeGateKeyring,
   persistGateKeyring,
-  unlockGateEpochV3,
+  readPersistedGateKeyEntries,
   type UnlockedEpochEntry,
-} from "../kernel/aol";
+} from "../kernel/gateKeyring";
 import {
   clearArkivCache,
   fetchHavenUniverse,
@@ -132,11 +132,30 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   // Reown is the single wallet source; keep the shape for bridge/consumers.
   const discoveredWallets: DiscoveredWallet[] = [];
 
-  // Restored from this device's persisted keyring (see kernel/aol.ts): a
-  // reload must not re-lock every folder the user already unlocked.
-  const [unlockedMap, setUnlockedMap] = useState<Record<string, UnlockedEpochEntry>>(() =>
-    loadPersistedGateKeyring(),
-  );
+  // Restored from this device's persisted keyring (see kernel/gateKeyring.ts):
+  // a reload must not re-lock every folder the user already unlocked. The
+  // VetKey SDK needed to materialize entries loads lazily, and only when
+  // persisted entries actually exist — first-ever visits pay nothing.
+  const [unlockedMap, setUnlockedMap] = useState<Record<string, UnlockedEpochEntry>>({});
+  useEffect(() => {
+    const entries = readPersistedGateKeyEntries();
+    if (entries.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { VetKey } = await import("@icp-sdk/vetkeys");
+        if (cancelled) return;
+        const restored = materializeGateKeyring(entries, (b) => VetKey.deserialize(b));
+        // Fresh unlocks completed during the load win over restored entries.
+        setUnlockedMap((prev) => ({ ...restored, ...prev }));
+      } catch {
+        // Keyring SDK failed to load: start locked; unlocking still works.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [unlockingGateKey, setUnlockingGateKey] = useState<string | null>(null);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [gateTokenMeta, setGateTokenMeta] = useState<Record<string, GateTokenMetadata>>({});
@@ -582,6 +601,9 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       setUnlockError(null);
       const promise = (async () => {
         try {
+          // Lazy: kernel/aol.ts (ICP agent + VetKD + fee-stream) is the heavy
+          // chunk nobody needs until they actually unlock a folder.
+          const { unlockGateEpochV3 } = await import("../kernel/aol.ts");
           const entry = await unlockGateEpochV3({
             config: configRef.current,
             gate,

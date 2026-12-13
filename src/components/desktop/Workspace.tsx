@@ -68,7 +68,9 @@ export function Workspace() {
           winDRef.current = visible.map((w) => w.id);
           windowManager.minimizeAll();
         } else if (winDRef.current?.length) {
-          const ids = winDRef.current;
+          const ids = winDRef.current.filter((id) =>
+            windowManager.windows.some((w) => w.id === id),
+          );
           winDRef.current = null;
           ids.forEach((id) => windowManager.restoreWindow(id));
         }

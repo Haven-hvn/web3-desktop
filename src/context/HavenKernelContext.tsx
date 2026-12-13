@@ -331,7 +331,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       setScanError(
         /dynamically imported|chunk|failed to fetch/i.test(msg)
           ? "Couldn't load part of the desktop — check your connection and press Refresh."
-          : msg,
+          : "Couldn't load the file shelf — check your connection and press Refresh.",
       );
       setScanStatus("Stopped looking — try Refresh");
       return entitiesRef.current;

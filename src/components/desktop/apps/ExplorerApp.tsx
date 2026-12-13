@@ -218,7 +218,9 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     const primary = compat[0];
     if (!primary) return;
     const locked =
-      entity.sealedMask > 0 && !findUnlockedKey(entity.gate, entity.gate?.epoch);
+      entity.sealedMask > 0 &&
+      Boolean(entity.gate) &&
+      !findUnlockedKey(entity.gate, entity.gate?.epoch);
     if (locked) {
       setSelectedKey(entity.key);
       setActionMsg(

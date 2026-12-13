@@ -37,6 +37,7 @@ export default function InstallApp({ window: win }: { window: WindowInstance }) 
       <div style={{ display: "flex", gap: 8 }}>
         <button
           type="button"
+          autoFocus
           className="w98-button w98-button-primary"
           onClick={() => {
             installApp(target.id);

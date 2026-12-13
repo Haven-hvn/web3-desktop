@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { epochKeyringId } from "../../../kernel/gateKeyring";
 import { CHAINS, currentEpochNow, shortAddress } from "../../../kernel/protocol";
@@ -19,6 +20,7 @@ export default function WalletApp() {
     forgetAllKeys,
     refreshUniverse,
   } = useHavenKernel();
+  const { windowManager } = useDesktop();
 
   const [watchInput, setWatchInput] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -40,6 +42,8 @@ export default function WalletApp() {
     setMsg(null);
     try {
       setWatchAddress(watchInput);
+      setMsg(`Peeking at ${watchInput.trim()} — folders it can open are marked in My Files.`);
+      windowManager.openApp("explorer");
     } catch {
       setMsg("That doesn't look like a wallet address.");
     }

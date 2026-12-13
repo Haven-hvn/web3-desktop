@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useDesktop } from "../../../context/DesktopContext";
+import { markEntered, useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { shortAddress } from "../../../kernel/protocol";
 import { plainErrorMessage } from "../../../lib/plainError";
 
 export function LoginDialog() {
-  const { setPhase } = useDesktop();
+  const { setPhase, windowManager } = useDesktop();
   const { discoveredWallets, connectWallet, setWatchAddress, wallet, config } = useHavenKernel();
   const [watchInput, setWatchInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +28,12 @@ export function LoginDialog() {
     setError(null);
     try {
       setWatchAddress(watchInput);
+      // Peeking is a "show me the folders" intent: land in My Files (where
+      // the peeked address's folders are listed) instead of the generic
+      // welcome. Marking entered first keeps Workspace from also auto-
+      // opening the welcome window on top.
+      markEntered();
+      windowManager.openApp("explorer", { centered: true });
       setPhase("workspace");
     } catch (err) {
       setError("That doesn't look like a wallet address.");

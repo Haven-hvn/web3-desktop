@@ -220,6 +220,15 @@ export function useWindowManager(
         app.category !== "System" &&
         !installedIds.has(appId)
       ) {
+        // One install prompt per app: repeated clicks (icon + Start menu)
+        // must not stack duplicate dialogs.
+        const existingDialog = state.windows.find(
+          (w) => w.appId === "install" && w.installTarget === appId,
+        );
+        if (existingDialog) {
+          dispatch({ type: "focus", id: existingDialog.id });
+          return;
+        }
         const dialogId = `install-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
         dispatch({
           type: "open",

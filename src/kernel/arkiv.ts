@@ -1,5 +1,5 @@
 import { http } from "viem";
-import type { HavenOsConfig } from "./config";
+import type { HavenOsConfig } from "./config.ts";
 import {
   CHAINS,
   ENUM_TO_MIME,
@@ -9,7 +9,7 @@ import {
   type HavenEntity,
   type HavenGateRef,
   type HavenMediaLocator,
-} from "./protocol";
+} from "./protocol.ts";
 
 // The Arkiv SDK (and its ~13MB WASM) is loaded lazily: probeArkiv needs only
 // raw fetch, and fetchHavenUniverse runs after first paint, so the splash and
@@ -354,16 +354,8 @@ export function parseArkivRow(row: RawArkivEntity): HavenEntity | null {
     };
   }
 
-  const mime = attrs.mime != null ? Number(attrs.mime) : 0;
+  const attrsMime = attrs.mime != null ? Number(attrs.mime) : 0;
   const payloadCt = typeof payload?.ct === "string" ? payload.ct : undefined;
-  const mimeType =
-    payloadCt ??
-    ENUM_TO_MIME[mime] ??
-    (grp.startsWith("haven.video")
-      ? "video/mp4"
-      : grp.startsWith("haven.board")
-        ? "text/plain"
-        : "application/octet-stream");
 
   const title = String(attrs.subject ?? attrs.title ?? attrs.board ?? `${grp} #${key.slice(0, 10)}`);
 
@@ -390,7 +382,7 @@ export function parseArkivRow(row: RawArkivEntity): HavenEntity | null {
     media = {
       piece: typeof m.piece === "string" ? m.piece : undefined,
       fcid: typeof m.fcid === "string" ? m.fcid : undefined,
-      mime: typeof m.mime === "number" ? m.mime : mime,
+      mime: typeof m.mime === "number" ? m.mime : attrsMime,
       size: typeof m.size === "number" ? m.size : undefined,
       name: typeof m.name === "string" ? m.name : undefined,
       hint: typeof m.hint === "string" ? m.hint : undefined,
@@ -399,11 +391,23 @@ export function parseArkivRow(row: RawArkivEntity): HavenEntity | null {
     media = {
       piece: typeof payload.piece === "string" ? payload.piece : undefined,
       fcid: typeof payload.fcid === "string" ? payload.fcid : undefined,
-      mime,
+      mime: attrsMime,
       size: typeof payload.size === "number" ? payload.size : undefined,
       name: typeof payload.name === "string" ? payload.name : title,
     };
   }
+
+  // Effective mime: record attribute wins, then the payload media locator's
+  // mime (records published without the attribute still route to players).
+  const mime = attrsMime || media?.mime || 0;
+  const mimeType =
+    payloadCt ??
+    ENUM_TO_MIME[mime] ??
+    (grp.startsWith("haven.video")
+      ? "video/mp4"
+      : grp.startsWith("haven.board")
+        ? "text/plain"
+        : "application/octet-stream");
 
   const sealedMask =
     attrs.sealed != null

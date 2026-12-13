@@ -275,11 +275,12 @@ export function getCompatibleApps(entity: HavenEntity): CompatibleAppId[] {
   if (entity.dance || (entity.grp === "haven.file.full" && entity.title.toLowerCase().includes("pack"))) {
     apps.push("feetonfire");
   }
+  const effectiveMime = entity.media?.mime ?? entity.mime;
   if (
     entity.grp.startsWith("haven.video") ||
     entity.grp === "haven.audio.full" ||
     entity.grp === "haven.image.full" ||
-    (entity.media && (entity.mime >= 1 && entity.mime <= 11))
+    (entity.media && effectiveMime >= 1 && effectiveMime <= 11)
   ) {
     apps.push("haven-media");
   }

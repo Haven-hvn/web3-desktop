@@ -148,10 +148,42 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
   const entitiesRef = useRef(entities);
   entitiesRef.current = entities;
 
-  const refreshMediaCacheStats = useCallback(async () => {
-    const stats = await getMediaCacheStats();
-    setMediaCacheStats(stats);
+  // Stats scans walk every cached record; bridge cache writes arrive in
+  // bursts during playback, so coalesce bridge-triggered refreshes
+  // (debounced, single-flight) while manual refreshes stay immediate.
+  const statsTimerRef = useRef<number | null>(null);
+  const statsInFlightRef = useRef(false);
+  const statsDirtyRef = useRef(false);
+  const runMediaCacheStats = useCallback(async () => {
+    if (statsInFlightRef.current) {
+      statsDirtyRef.current = true;
+      return;
+    }
+    statsInFlightRef.current = true;
+    try {
+      setMediaCacheStats(await getMediaCacheStats());
+    } finally {
+      statsInFlightRef.current = false;
+      if (statsDirtyRef.current) {
+        statsDirtyRef.current = false;
+        void runMediaCacheStats();
+      }
+    }
   }, []);
+  const refreshMediaCacheStats = useCallback(async () => {
+    if (statsTimerRef.current !== null) {
+      window.clearTimeout(statsTimerRef.current);
+      statsTimerRef.current = null;
+    }
+    await runMediaCacheStats();
+  }, [runMediaCacheStats]);
+  const scheduleMediaCacheStatsRefresh = useCallback(() => {
+    if (statsTimerRef.current !== null) return;
+    statsTimerRef.current = window.setTimeout(() => {
+      statsTimerRef.current = null;
+      void runMediaCacheStats();
+    }, 1500);
+  }, [runMediaCacheStats]);
 
   const clearLocalMediaCache = useCallback(async () => {
     await clearMediaCache();
@@ -248,6 +280,12 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshMediaCacheStats();
+    return () => {
+      if (statsTimerRef.current !== null) {
+        window.clearTimeout(statsTimerRef.current);
+        statsTimerRef.current = null;
+      }
+    };
   }, [refreshMediaCacheStats]);
 
   // Sync wagmi/Reown account into wallet state (single source; watch-only wins).
@@ -640,6 +678,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     unlockGate,
     refreshUniverse,
     refreshMediaCacheStats,
+    scheduleMediaCacheStatsRefresh,
     reportTransfer,
   });
   latestBridgeStateRef.current = {
@@ -651,6 +690,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
     unlockGate,
     refreshUniverse,
     refreshMediaCacheStats,
+    scheduleMediaCacheStatsRefresh,
     reportTransfer,
   };
 
@@ -663,7 +703,7 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
       unlockGate: (gate, epoch) => latestBridgeStateRef.current.unlockGate(gate, epoch),
       getEntities: () => latestBridgeStateRef.current.entities,
       refreshEntities: () => latestBridgeStateRef.current.refreshUniverse(),
-      onMediaCacheChanged: () => void latestBridgeStateRef.current.refreshMediaCacheStats(),
+      onMediaCacheChanged: () => latestBridgeStateRef.current.scheduleMediaCacheStatsRefresh(),
       onTransferReport: (report) => latestBridgeStateRef.current.reportTransfer(report),
     });
     host.start();

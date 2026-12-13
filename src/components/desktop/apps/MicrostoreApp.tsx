@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { APP_CATALOG, START_MENU_CATEGORIES, type AppCategory } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 
-const CATEGORIES: (AppCategory | "All")[] = ["All", ...START_MENU_CATEGORIES];
+const CATEGORIES: (AppCategory | "All")[] = ["All", ...START_MENU_CATEGORIES, "More Ideas"];
 
 export default function MicrostoreApp() {
   const [category, setCategory] = useState<AppCategory | "All">("All");
@@ -39,6 +39,7 @@ export default function MicrostoreApp() {
           className="w98-field"
           style={{ marginLeft: "auto", minWidth: 160 }}
           placeholder="Search apps…"
+          aria-label="Search apps"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { AppDefinition, AppId } from "../../../config/apps";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import type { WindowInstance } from "../../../hooks/useWindowManager";
@@ -164,7 +164,11 @@ export function AppContent({ window: win, app }: AppContentProps) {
   }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token]);
 
   // Forward deep-link changes (e.g. "Open in Fairhaven" from Gate Explorer) to an already-open iframe.
-  useEffect(() => {
+  // Also re-sent from the iframe's onLoad below: on a cold open this first effect
+  // fires long before the framed app has registered its bridge listener, so the
+  // deep link would be lost. The framed apps also read initial URL params; this
+  // resend covers apps that only listen for the event.
+  const sendOpenEntity = useCallback(() => {
     if (!isIframe) return;
     const gateKey = win.launchParams?.gateKey;
     const entityKey = win.launchParams?.entityKey;
@@ -189,6 +193,10 @@ export function AppContent({ window: win, app }: AppContentProps) {
     }
   }, [isIframe, baseUrl, win.launchParams?.gateKey, win.launchParams?.entityKey, win.launchParams?.tab, win.launchParams?.token]);
 
+  useEffect(() => {
+    sendOpenEntity();
+  }, [sendOpenEntity]);
+
   if (isIframe) {
     return (
       <div className="app-iframe-wrap" style={{ position: "relative" }}>
@@ -200,7 +208,7 @@ export function AppContent({ window: win, app }: AppContentProps) {
           <button type="button" className="w98-button w98-button-sm" onClick={reloadIframe}>
             ↻ Reload
           </button>
-          <a href={baseUrl} target="_blank" rel="noopener noreferrer">
+          <a href={iframeSrc || baseUrl} target="_blank" rel="noopener noreferrer">
             Open in new tab ↗
           </a>
         </div>
@@ -247,7 +255,7 @@ export function AppContent({ window: win, app }: AppContentProps) {
                   <button type="button" className="w98-button w98-button-sm" onClick={reloadIframe}>
                     ↻ Reload
                   </button>
-                  <a className="w98-button w98-button-sm" style={{ textDecoration: "none" }} href={baseUrl} target="_blank" rel="noopener noreferrer">
+                  <a className="w98-button w98-button-sm" style={{ textDecoration: "none" }} href={iframeSrc || baseUrl} target="_blank" rel="noopener noreferrer">
                     Open in new tab ↗
                   </a>
                 </div>
@@ -258,7 +266,12 @@ export function AppContent({ window: win, app }: AppContentProps) {
         <iframe
           key={`${retryKey}:${iframeSrc}`}
           ref={iframeRef}
-          onLoad={() => setIframeLoaded(true)}
+          onLoad={() => {
+            setIframeLoaded(true);
+            // The framed app may just have registered its bridge listener —
+            // re-send any deep link so a cold open doesn't lose the file.
+            sendOpenEntity();
+          }}
           src={iframeSrc}
           title={app.name}
           className="app-iframe"

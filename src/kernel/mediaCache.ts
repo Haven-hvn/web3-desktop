@@ -39,8 +39,13 @@ export interface MediaCacheStats {
 }
 
 const DB_NAME = "haven-os-media-cache";
-const DB_VERSION = 1;
+// v2: the by_lastAccessedAt index becomes compound [lastAccessedAt, size]
+// so stats and LRU eviction can read sizes from index key cursors without
+// deserializing every cached record's bytes (the v1 scans cloned up to
+// 512MiB of ArrayBuffers just to sum lengths).
+const DB_VERSION = 2;
 const STORE_NAME = "entries";
+const INDEX_NAME = "by_lastAccessedAt";
 
 /** Default LRU cache budget: 512 MiB across all embedded Haven apps. */
 export const DEFAULT_MEDIA_CACHE_MAX_BYTES = 512 * 1024 * 1024;
@@ -60,7 +65,15 @@ function openDb(): Promise<IDBDatabase | null> {
         const db = req.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           const store = db.createObjectStore(STORE_NAME, { keyPath: "key" });
-          store.createIndex("by_lastAccessedAt", "lastAccessedAt", { unique: false });
+          store.createIndex(INDEX_NAME, ["lastAccessedAt", "size"], { unique: false });
+        } else {
+          // v1 -> v2: rebuild the index as compound [lastAccessedAt, size].
+          // IndexedDB re-indexes existing records automatically.
+          const store = req.transaction?.objectStore(STORE_NAME);
+          if (store) {
+            if (store.indexNames.contains(INDEX_NAME)) store.deleteIndex(INDEX_NAME);
+            store.createIndex(INDEX_NAME, ["lastAccessedAt", "size"], { unique: false });
+          }
         }
       };
       req.onsuccess = () => {
@@ -189,20 +202,23 @@ export async function putCachedMedia(
     try {
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
-      const index = store.index("by_lastAccessedAt");
+      const index = store.index(INDEX_NAME);
 
-      // Gather existing entries ordered oldest-accessed first for LRU eviction
+      // Gather existing entries ordered oldest-accessed first for LRU
+      // eviction. Key cursor over the compound [lastAccessedAt, size]
+      // index: sizes come from the index key, record bytes are never loaded.
       const existing: Array<{ key: string; size: number }> = [];
       let totalBytes = 0;
 
-      const cursorReq = index.openCursor();
+      const cursorReq = index.openKeyCursor();
       cursorReq.onsuccess = () => {
         const cursor = cursorReq.result;
         if (cursor) {
-          const val = cursor.value as CachedMediaRecord;
-          if (val.key !== cleanKey) {
-            existing.push({ key: val.key, size: val.size });
-            totalBytes += val.size;
+          const entryKey = String(cursor.primaryKey);
+          const size = Array.isArray(cursor.key) ? Number(cursor.key[1] || 0) : 0;
+          if (entryKey !== cleanKey) {
+            existing.push({ key: entryKey, size });
+            totalBytes += size;
           }
           cursor.continue();
           return;
@@ -303,17 +319,18 @@ export async function getMediaCacheStats(
   return new Promise<MediaCacheStats>((resolve) => {
     try {
       const tx = db.transaction(STORE_NAME, "readonly");
-      const store = tx.objectStore(STORE_NAME);
+      const index = tx.objectStore(STORE_NAME).index(INDEX_NAME);
       let count = 0;
       let totalBytes = 0;
 
-      const cursorReq = store.openCursor();
+      // Key cursor over [lastAccessedAt, size]: aggregate sizes from the
+      // index keys alone — cached bytes are never deserialized for stats.
+      const cursorReq = index.openKeyCursor();
       cursorReq.onsuccess = () => {
         const cursor = cursorReq.result;
         if (cursor) {
-          const val = cursor.value as CachedMediaRecord;
           count++;
-          totalBytes += val.size || 0;
+          totalBytes += Array.isArray(cursor.key) ? Number(cursor.key[1] || 0) : 0;
           cursor.continue();
           return;
         }

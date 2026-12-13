@@ -20,6 +20,9 @@ import {
 type FilterKind = "all" | "my-uploads" | "gate" | "group";
 type AuthorScope = "all" | "verified" | "peers" | "mine";
 
+/** Rows rendered at once; the shelf can hold thousands of files, the DOM cannot. */
+const ROW_PAGE = 250;
+
 function friendlyKind(mimeType: string, grp: string): string {
   if (mimeType.startsWith("video/") || grp.includes(".video.")) return "Video";
   if (mimeType.startsWith("audio/") || grp.includes(".audio.")) return "Music";
@@ -89,6 +92,12 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const [sortMode, setSortMode] = useState<"newest" | "oldest" | "name">("newest");
+  const [visibleCount, setVisibleCount] = useState(ROW_PAGE);
+
+  // A new filter/search/sort starts again from the first page of rows.
+  useEffect(() => {
+    setVisibleCount(ROW_PAGE);
+  }, [filterKind, filterValue, authorScope, search, sortMode]);
   const [selectedKey, setSelectedKey] = useState<string | null>(
     win.launchParams?.entityKey ?? null,
   );
@@ -162,6 +171,22 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     else sorted.sort((a, b) => b.createdAt - a.createdAt);
     return sorted;
   }, [entities, filterKind, filterValue, authorScope, myAddrLower, search, sortMode]);
+
+  const visibleRows = filtered.slice(0, visibleCount);
+
+  const jumpToRow = (nextIdx: number) => {
+    const next = filtered[nextIdx];
+    if (!next) return;
+    setSelectedKey(next.key);
+    if (nextIdx >= visibleCount) setVisibleCount(nextIdx + 1);
+    requestAnimationFrame(() => {
+      document
+        .querySelectorAll<HTMLElement>("[data-row-key]")
+        .forEach((el) => {
+          if (el.dataset.rowKey === next.key) el.focus({ preventScroll: false });
+        });
+    });
+  };
 
   const selectedEntity: HavenEntity | null =
     filtered.find((e) => e.key === selectedKey) ?? filtered[0] ?? null;
@@ -464,18 +489,33 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((entity) => {
+                {visibleRows.map((entity) => {
                   const compat = getCompatibleApps(entity).filter((a) => a !== "explorer");
                   const isMine = Boolean(myAddrLower && entity.owner.toLowerCase() === myAddrLower);
                   return (
                     <tr
                       key={entity.key}
+                      data-row-key={entity.key}
                       data-selected={selectedEntity?.key === entity.key}
                       tabIndex={0}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           setSelectedKey(entity.key);
+                        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                          e.preventDefault();
+                          const idx = filtered.findIndex((en) => en.key === entity.key);
+                          jumpToRow(
+                            e.key === "ArrowDown"
+                              ? Math.min(idx + 1, filtered.length - 1)
+                              : Math.max(idx - 1, 0),
+                          );
+                        } else if (e.key === "Home") {
+                          e.preventDefault();
+                          jumpToRow(0);
+                        } else if (e.key === "End") {
+                          e.preventDefault();
+                          jumpToRow(filtered.length - 1);
                         }
                       }}
                       onClick={() => setSelectedKey(entity.key)}
@@ -556,6 +596,22 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                     </tr>
                   );
                 })}
+                {filtered.length > visibleRows.length && (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 10, textAlign: "center" }}>
+                      <span style={{ fontSize: 11, opacity: 0.8, marginRight: 8 }}>
+                        Showing {visibleRows.length} of {filtered.length} files
+                      </span>
+                      <button
+                        type="button"
+                        className="w98-button w98-button-sm"
+                        onClick={() => setVisibleCount((c) => c + ROW_PAGE)}
+                      >
+                        Show {Math.min(ROW_PAGE, filtered.length - visibleRows.length)} more
+                      </button>
+                    </td>
+                  </tr>
+                )}
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={6} style={{ padding: 18, textAlign: "center", opacity: 0.85 }}>

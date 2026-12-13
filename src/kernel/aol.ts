@@ -2,20 +2,20 @@ import { Actor, AnonymousIdentity, HttpAgent } from "@icp-sdk/core/agent";
 import { IDL } from "@icp-sdk/core/candid";
 import { DerivedPublicKey, EncryptedVetKey, IbeCiphertext, TransportSecretKey, VetKey } from "@icp-sdk/vetkeys";
 import type { Chain as HavenAolChain } from "haven-aol";
-import type { HavenOsConfig } from "./config";
-import type { Eip1193Provider } from "./evm";
-import { signEip712TypedData } from "./evm";
-import { decryptFileFee } from "./fee";
+import type { HavenOsConfig } from "./config.ts";
+import type { Eip1193Provider } from "./evm.ts";
+import { signEip712TypedData } from "./evm.ts";
+import { decryptFileFee } from "./fee.ts";
 import {
   closeFeeStreamSession,
   ensureFeeStreamServiceWorker,
   FeeStreamingSession,
   registerFeeStreamSession,
-} from "./feeStream";
-import { currentEpochNow, type HavenEntity, type HavenGateRef } from "./protocol";
+} from "./feeStream.ts";
+import { currentEpochNow, type HavenEntity, type HavenGateRef } from "./protocol.ts";
 
-export { decryptFileFee, decryptFileFeeRange, deriveFeeKid, encryptFileFee, isFeeEnvelope } from "./fee";
-export { closeFeeStreamSession, ensureFeeStreamServiceWorker, FeeStreamingSession } from "./feeStream";
+export { decryptFileFee, decryptFileFeeRange, deriveFeeKid, encryptFileFee, isFeeEnvelope } from "./fee.ts";
+export { closeFeeStreamSession, ensureFeeStreamServiceWorker, FeeStreamingSession } from "./feeStream.ts";
 
 export interface UnlockedEpochEntry {
   cacheKey: string;

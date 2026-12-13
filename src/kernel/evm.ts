@@ -1,5 +1,5 @@
 import { createPublicClient, erc20Abi, http, isAddress } from "viem";
-import { CHAINS, type GateTokenMetadata } from "./protocol";
+import { CHAINS, type GateTokenMetadata } from "./protocol.ts";
 
 export interface Eip1193Provider {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>;

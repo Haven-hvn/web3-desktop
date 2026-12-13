@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer } from "react";
-import { APP_CATALOG, type AppDefinition, type AppId } from "../config/apps";
+import { APP_CATALOG, type AppDefinition, type AppId } from "../config/apps.ts";
 
 export interface WindowGeometry {
   x: number;
@@ -267,7 +267,7 @@ function restorableWindow(
   };
 }
 
-function loadPersistedWindows(
+export function loadPersistedWindows(
   installedIds: Set<string> | undefined,
   viewportWidth: number,
 ): WindowManagerState {

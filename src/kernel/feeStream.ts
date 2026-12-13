@@ -14,7 +14,7 @@
 
 import * as fee from 'filecoin-encryption-envelope';
 import type { ChunkedEnvelopeParams, RandomAccessSource } from 'filecoin-encryption-envelope';
-import { isFeeEnvelope } from './fee';
+import { isFeeEnvelope } from './fee.ts';
 
 // ── HTTP Range RandomAccessSource with aligned block cache ──────────────
 

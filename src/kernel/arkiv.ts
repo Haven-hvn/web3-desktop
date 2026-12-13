@@ -152,6 +152,11 @@ async function getArkivClient(config: HavenOsConfig): Promise<ArkivClient> {
 
 export async function probeArkiv(config: HavenOsConfig): Promise<ArkivProbeResult> {
   const t0 = performance.now();
+  // Hard timeout: refreshUniverse awaits the probe before scanning, so a
+  // blackholed RPC endpoint (accepts TCP, never replies) would otherwise
+  // wedge the desktop in "Looking…" forever with Refresh disabled.
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 8000);
   try {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (config.arkivApiKey) headers["X-API-KEY"] = config.arkivApiKey;
@@ -160,11 +165,13 @@ export async function probeArkiv(config: HavenOsConfig): Promise<ArkivProbeResul
       fetch(config.arkivRpcUrl, {
         method: "POST",
         headers,
+        signal: controller.signal,
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
       }),
       fetch(config.arkivRpcUrl, {
         method: "POST",
         headers,
+        signal: controller.signal,
         body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "arkiv_getEntityCount", params: [] }),
       }),
     ]);
@@ -198,6 +205,8 @@ export async function probeArkiv(config: HavenOsConfig): Promise<ArkivProbeResul
       error: err instanceof Error ? err.message : String(err),
       checkedAt: Date.now(),
     };
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

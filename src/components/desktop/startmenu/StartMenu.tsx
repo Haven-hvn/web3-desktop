@@ -3,6 +3,7 @@ import { START_MENU_CATEGORIES, type AppCategory } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { shortAddress } from "../../../kernel/protocol";
+import { promptPwaInstall, usePwaInstallAvailable } from "../../../lib/pwaInstall";
 
 interface StartMenuProps {
   onClose: () => void;
@@ -30,6 +31,7 @@ function categoryGlyph(category: AppCategory): string {
 export function StartMenu({ onClose }: StartMenuProps) {
   const { apps, windowManager, isInstalled } = useDesktop();
   const { wallet } = useHavenKernel();
+  const canInstall = usePwaInstallAvailable();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -184,6 +186,21 @@ export function StartMenu({ onClose }: StartMenuProps) {
           <span className="menu-glyph">🏛️</span>
           <span>About</span>
         </button>
+
+        {canInstall && (
+          <button
+            type="button"
+            role="menuitem"
+            className="w98-menu-item"
+            onClick={() => {
+              void promptPwaInstall();
+              onClose();
+            }}
+          >
+            <span className="menu-glyph">📲</span>
+            <span>Install Desktop 98 on this device</span>
+          </button>
+        )}
 
         <button
           type="button"

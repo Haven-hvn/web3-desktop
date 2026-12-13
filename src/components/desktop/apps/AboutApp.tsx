@@ -38,8 +38,9 @@ export default function AboutApp() {
             </li>
             <li>
               <strong>Your keys stay yours.</strong> Unlocking happens between your wallet and a
-              small helper service; the unlocked key is then shared only with the app windows
-              open here.
+              small helper service; the unlocked key is then shared with the app windows open
+              here and kept on this device, so it stays unlocked across your visits until
+              you disconnect or forget it.
             </li>
           </ul>
         </fieldset>

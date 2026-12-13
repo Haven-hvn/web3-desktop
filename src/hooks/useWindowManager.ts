@@ -267,11 +267,28 @@ function restorableWindow(
   };
 }
 
+/** True when this load arrived via a shareable deep link (?app=…): an
+ * intentional arrival at one specific app/file should not also resurrect
+ * the previous session's whole workspace underneath it. Mirrors the
+ * deep-link eligibility rules in DesktopContext (no system apps). */
+function hasDeepLinkArrival(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    const appId = new URLSearchParams(window.location.search).get("app");
+    if (!appId || !(appId in APP_CATALOG)) return false;
+    const def = APP_CATALOG[appId as AppId];
+    return def.category !== "System" && appId !== "wallet" && appId !== "settings" && appId !== "shutdown";
+  } catch {
+    return false;
+  }
+}
+
 export function loadPersistedWindows(
   installedIds: Set<string> | undefined,
   viewportWidth: number,
 ): WindowManagerState {
   const empty: WindowManagerState = { windows: [], activeWindowId: null, zCounter: 10 };
+  if (hasDeepLinkArrival()) return empty;
   try {
     const raw = localStorage.getItem(OPEN_WINDOWS_STORAGE_KEY);
     if (!raw) return empty;

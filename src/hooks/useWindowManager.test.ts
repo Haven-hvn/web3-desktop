@@ -117,6 +117,22 @@ describe("loadPersistedWindows (session restore)", () => {
     );
   });
 
+  it("does not resurrect the old workspace on a deep-link arrival", () => {
+    stubStorage(persisted([win({ id: "old" })]));
+    (globalThis as { window?: unknown }).window = {
+      location: { search: "?app=explorer&entityKey=0xabc" },
+    };
+    try {
+      const state = loadPersistedWindows(new Set(["explorer"]), 1200);
+      assert.equal(state.windows.length, 0);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
+    // A plain load (no ?app=) still restores.
+    const restored = loadPersistedWindows(new Set(["explorer"]), 1200);
+    assert.equal(restored.windows.length, 1);
+  });
+
   it("restores maximized windows with their restore geometry intact", () => {
     stubStorage(
       persisted([

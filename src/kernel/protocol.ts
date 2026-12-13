@@ -401,3 +401,54 @@ export function partitionGatesByStanding(
 
   return { myDaos, lockedDaos, publicDrives };
 }
+
+// --- Seen-entities snapshot (My Files "new since your last visit") ----------
+export interface SeenEntitiesSnapshot {
+  keys: string[];
+  at: number;
+}
+
+export const SEEN_ENTITIES_MAX_KEYS = 2000;
+
+/** Parse a persisted seen-entities snapshot; null for anything malformed. */
+export function parseSeenEntitiesSnapshot(raw: string | null): SeenEntitiesSnapshot | null {
+  if (!raw) return null;
+  let parsed: { keys?: unknown; at?: unknown };
+  try {
+    parsed = JSON.parse(raw) as { keys?: unknown; at?: unknown };
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed.keys)) return null;
+  const at = typeof parsed.at === "number" && Number.isFinite(parsed.at) ? parsed.at : 0;
+  const seen = new Set<string>();
+  for (const k of parsed.keys) {
+    if (typeof k === "string" && k) seen.add(k);
+    if (seen.size >= SEEN_ENTITIES_MAX_KEYS) break;
+  }
+  return { keys: [...seen], at };
+}
+
+/** Entities not present in the snapshot. A null snapshot (first visit ever)
+ * counts nothing as new — the whole shelf isn't "new" to a first-timer. */
+export function computeNewEntities<T extends { key: string }>(
+  entities: T[],
+  snapshot: SeenEntitiesSnapshot | null,
+): T[] {
+  if (!snapshot) return [];
+  const seen = new Set(snapshot.keys);
+  return entities.filter((e) => !seen.has(e.key));
+}
+
+/** Build the next snapshot from the entities currently listed. */
+export function nextSeenSnapshot(
+  keys: Iterable<string>,
+  now: number = Date.now(),
+): SeenEntitiesSnapshot {
+  const seen = new Set<string>();
+  for (const k of keys) {
+    if (typeof k === "string" && k) seen.add(k);
+    if (seen.size >= SEEN_ENTITIES_MAX_KEYS) break;
+  }
+  return { keys: [...seen], at: now };
+}

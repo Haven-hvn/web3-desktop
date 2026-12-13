@@ -11,6 +11,9 @@ import {
   getCompatibleApps,
   implicitBoardSlug,
   makeGateKey,
+  computeNewEntities,
+  nextSeenSnapshot,
+  parseSeenEntitiesSnapshot,
   partitionGatesByStanding,
   shortAddress,
   shortKey,
@@ -217,5 +220,40 @@ describe("gate standing", () => {
     assert.deepEqual(myDaos.map((g) => g.gateKey), [GATE_KEY]);
     assert.equal(lockedDaos.length, 0);
     assert.equal(publicDrives.length, 1);
+  });
+});
+
+describe("seen-entities snapshot", () => {
+  it("parses a valid snapshot, dedupes and drops junk keys", () => {
+    const snap = parseSeenEntitiesSnapshot(
+      JSON.stringify({ keys: ["0x1", "0x1", "", 42, "0x2"], at: 123 }),
+    );
+    assert.deepEqual(snap, { keys: ["0x1", "0x2"], at: 123 });
+  });
+
+  it("returns null for missing/malformed snapshots", () => {
+    assert.equal(parseSeenEntitiesSnapshot(null), null);
+    assert.equal(parseSeenEntitiesSnapshot("{broken"), null);
+    assert.equal(parseSeenEntitiesSnapshot(JSON.stringify({ keys: "nope" })), null);
+    assert.equal(parseSeenEntitiesSnapshot(JSON.stringify([1, 2])), null);
+  });
+
+  it("counts nothing as new on a first visit (null snapshot)", () => {
+    const entities = [ent({ key: "0x1" }), ent({ key: "0x2" })];
+    assert.deepEqual(computeNewEntities(entities, null), []);
+  });
+
+  it("finds entities added since the snapshot", () => {
+    const entities = [ent({ key: "0x1" }), ent({ key: "0x2" }), ent({ key: "0x3" })];
+    const snap = { keys: ["0x1", "0x3"], at: 1 };
+    assert.deepEqual(
+      computeNewEntities(entities, snap).map((e) => e.key),
+      ["0x2"],
+    );
+  });
+
+  it("nextSeenSnapshot dedupes, skips junk, and stamps the time", () => {
+    const snap = nextSeenSnapshot(["0x1", "0x1", "", "0x2"], 999);
+    assert.deepEqual(snap, { keys: ["0x1", "0x2"], at: 999 });
   });
 });

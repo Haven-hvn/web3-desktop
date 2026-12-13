@@ -9,15 +9,19 @@ import type { WindowInstance } from "../../../hooks/useWindowManager";
 import {
   CHAINS,
   classifyGateStanding,
+  computeNewEntities,
   currentEpochNow,
   formatBytes,
   formatTokenAmount,
   getCompatibleApps,
+  nextSeenSnapshot,
+  parseSeenEntitiesSnapshot,
   partitionGatesByStanding,
   shortAddress,
   shortKey,
   type GateDirectoryEntry,
   type HavenEntity,
+  type SeenEntitiesSnapshot,
 } from "../../../kernel/protocol";
 
 type FilterKind = "all" | "my-uploads" | "gate" | "group";
@@ -38,6 +42,56 @@ function friendlyKind(mimeType: string, grp: string): string {
 
 function isMineFromEntity(entity: HavenEntity, myAddrLower: string | null): string {
   return myAddrLower && entity.owner.toLowerCase() === myAddrLower ? "you" : shortAddress(entity.owner);
+}
+
+const EXPLORER_UI_STORAGE_KEY = "haven-os:explorer-state:v1";
+const SEEN_ENTITIES_STORAGE_KEY = "haven-os:seen-entities:v1";
+
+interface ExplorerUiState {
+  filterKind: FilterKind;
+  filterValue: string;
+  authorScope: AuthorScope;
+  search: string;
+  sortMode: "newest" | "oldest" | "name";
+}
+
+function loadExplorerUiState(): Partial<ExplorerUiState> {
+  try {
+    const raw = localStorage.getItem(EXPLORER_UI_STORAGE_KEY);
+    if (!raw) return {};
+    const p = JSON.parse(raw) as Partial<ExplorerUiState>;
+    const out: Partial<ExplorerUiState> = {};
+    if (p.filterKind === "all" || p.filterKind === "my-uploads" || p.filterKind === "gate" || p.filterKind === "group") {
+      out.filterKind = p.filterKind;
+    }
+    if (typeof p.filterValue === "string") out.filterValue = p.filterValue.slice(0, 200);
+    if (p.authorScope === "all" || p.authorScope === "verified" || p.authorScope === "peers" || p.authorScope === "mine") {
+      out.authorScope = p.authorScope;
+    }
+    if (typeof p.search === "string") out.search = p.search.slice(0, 200);
+    if (p.sortMode === "newest" || p.sortMode === "oldest" || p.sortMode === "name") {
+      out.sortMode = p.sortMode;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function loadSeenSnapshot(): SeenEntitiesSnapshot | null {
+  try {
+    return parseSeenEntitiesSnapshot(localStorage.getItem(SEEN_ENTITIES_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function saveSeenSnapshot(snap: SeenEntitiesSnapshot): void {
+  try {
+    localStorage.setItem(SEEN_ENTITIES_STORAGE_KEY, JSON.stringify(snap));
+  } catch {
+    // ignore quota/unavailable storage
+  }
 }
 
 /** Plain kind name for a file group, for the inspector line. */
@@ -68,12 +122,17 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     unlockingGateKey,
   } = useHavenKernel();
 
+  // Returning users resume their last Explorer view (filter/search/sort);
+  // an explicit deep link still wins via the launchParams effect below.
+  const [persistedUi] = useState<Partial<ExplorerUiState>>(() => loadExplorerUiState());
   const [filterKind, setFilterKind] = useState<FilterKind>(
-    win.launchParams?.gateKey ? "gate" : "all",
+    win.launchParams?.gateKey ? "gate" : persistedUi.filterKind ?? "all",
   );
-  const [filterValue, setFilterValue] = useState<string>(win.launchParams?.gateKey ?? "");
-  const [authorScope, setAuthorScope] = useState<AuthorScope>("all");
-  const [search, setSearch] = useState("");
+  const [filterValue, setFilterValue] = useState<string>(
+    win.launchParams?.gateKey ?? persistedUi.filterValue ?? "",
+  );
+  const [authorScope, setAuthorScope] = useState<AuthorScope>(persistedUi.authorScope ?? "all");
+  const [search, setSearch] = useState(persistedUi.search ?? "");
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   // '/' jumps to the filter box (unless already typing somewhere).
@@ -95,7 +154,45 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const [sortMode, setSortMode] = useState<"newest" | "oldest" | "name">("newest");
+  const [sortMode, setSortMode] = useState<"newest" | "oldest" | "name">(persistedUi.sortMode ?? "newest");
+
+  // Debounced save of the Explorer view state (see persistedUi above).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        localStorage.setItem(
+          EXPLORER_UI_STORAGE_KEY,
+          JSON.stringify({ filterKind, filterValue, authorScope, search, sortMode }),
+        );
+      } catch {
+        // ignore quota/unavailable storage
+      }
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [filterKind, filterValue, authorScope, search, sortMode]);
+
+  // "New since your last visit": snapshot taken at mount; the live baseline
+  // is rewritten when this window closes (or the badge is clicked), so the
+  // badge counts only what arrived while you were away.
+  const [seenSnapshot, setSeenSnapshot] = useState<SeenEntitiesSnapshot | null>(() =>
+    loadSeenSnapshot(),
+  );
+  const entitiesForSeenRef = useRef(entities);
+  entitiesForSeenRef.current = entities;
+  useEffect(() => {
+    return () => {
+      saveSeenSnapshot(nextSeenSnapshot(entitiesForSeenRef.current.map((e) => e.key)));
+    };
+  }, []);
+  const newEntities = useMemo(
+    () => computeNewEntities(entities, seenSnapshot),
+    [entities, seenSnapshot],
+  );
+  const markAllSeen = () => {
+    const snap = nextSeenSnapshot(entities.map((e) => e.key));
+    saveSeenSnapshot(snap);
+    setSeenSnapshot(snap);
+  };
   const [visibleCount, setVisibleCount] = useState(ROW_PAGE);
 
   // A new filter/search/sort starts again from the first page of rows.
@@ -330,6 +427,17 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
         >
           {checkingGates ? "Checking…" : "🪪 Check my folders"}
         </button>
+        {newEntities.length > 0 && (
+          <button
+            type="button"
+            className="badge badge-ok"
+            style={{ cursor: "pointer", fontSize: 11 }}
+            title="Files added since your last visit — click to mark all seen"
+            onClick={markAllSeen}
+          >
+            ✨ {newEntities.length} new since your last visit
+          </button>
+        )}
         <div className="w98-field mono" style={{ flex: 1, minWidth: 160 }}>
           {addressBar}
         </div>

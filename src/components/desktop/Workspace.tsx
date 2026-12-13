@@ -17,6 +17,11 @@ export function Workspace() {
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const winDRef = useRef<{ ids: string[] } | null>(null);
   const [clippyVisible, setClippyVisible] = useState(() => config.clippyEnabled);
+  // Saving the Chat Helper setting should take effect now, not next reload.
+  // Manual taskbar toggles don't touch config, so they are not overridden.
+  useEffect(() => {
+    setClippyVisible(config.clippyEnabled);
+  }, [config.clippyEnabled]);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(
     null,

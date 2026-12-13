@@ -279,7 +279,13 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
         .then((provider) => {
           if (cancelled) return;
           setWallet((prev) =>
-            prev.watchOnly
+            // Peek-only wins for the SAME address it is peeking at, but an
+            // explicit wallet connection for a different address is an
+            // intentional switch — replace the peek instead of trapping the
+            // user in view-only with a signing wallet connected.
+            prev.watchOnly &&
+            prev.address &&
+            prev.address.toLowerCase() === wagmiAddress.toLowerCase()
               ? prev
               : {
                   address: wagmiAddress,
@@ -293,7 +299,9 @@ export function HavenKernelProvider({ children }: { children: ReactNode }) {
         .catch(() => {
           if (cancelled) return;
           setWallet((prev) =>
-            prev.watchOnly
+            prev.watchOnly &&
+            prev.address &&
+            prev.address.toLowerCase() === wagmiAddress.toLowerCase()
               ? prev
               : {
                   address: wagmiAddress,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { probeHavenAolCanister } from "../../../kernel/aol";
 import { probeArkiv } from "../../../kernel/arkiv";
@@ -24,7 +24,10 @@ export default function AtlasApp() {
   const [probing, setProbing] = useState(false);
   const [bankr, setBankr] = useState<{ state: "open" | "paused" | "gated" | "error"; detail: string } | null>(null);
 
+  const probeSeqRef = useRef(0);
   const runProbes = useCallback(async () => {
+    const seq = ++probeSeqRef.current;
+    const isCurrent = () => seq === probeSeqRef.current;
     setProbing(true);
     try {
       const [arkivRes, chainRes, aolRes] = await Promise.all([
@@ -32,6 +35,7 @@ export default function AtlasApp() {
         probeEvmAndFilecoinChains(),
         probeHavenAolCanister(config),
       ]);
+      if (!isCurrent()) return;
       setArkiv(arkivRes);
       setChains(chainRes);
       setAol(aolRes);
@@ -54,6 +58,7 @@ export default function AtlasApp() {
           pub.readContract({ address: factory, abi, functionName: "paused" }),
           pub.readContract({ address: factory, abi, functionName: "gated" }),
         ]);
+        if (!isCurrent()) return;
         setBankr(
           paused
             ? { state: "paused", detail: "launching is paused right now" }
@@ -61,16 +66,21 @@ export default function AtlasApp() {
               ? { state: "gated", detail: "launching is restricted right now" }
               : { state: "open", detail: "accepting new coins" },
         );
-      } catch (err) {
-        setBankr({ state: "error", detail: "couldn't check right now" });
+      } catch {
+        if (isCurrent()) setBankr({ state: "error", detail: "couldn't check right now" });
       }
     } finally {
-      setProbing(false);
+      if (isCurrent()) setProbing(false);
     }
   }, [config]);
 
   useEffect(() => {
     void runProbes();
+    // Closing Status mid-probe: invalidate the in-flight run (its results
+    // would land on an unmounted window, and duplicate the next open's).
+    return () => {
+      probeSeqRef.current += 1;
+    };
   }, [runProbes]);
 
   const epoch = currentEpochNow();

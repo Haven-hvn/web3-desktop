@@ -56,15 +56,20 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
     }
   });
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const write = () => {
       try {
         if (!draft) localStorage.removeItem(CLIPPY_DRAFT_STORAGE_KEY);
         else localStorage.setItem(CLIPPY_DRAFT_STORAGE_KEY, draft.slice(0, 5000));
       } catch {
         // ignore quota/unavailable storage
       }
-    }, 300);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(write, 300);
+    window.addEventListener("pagehide", write);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", write);
+    };
   }, [draft]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -73,14 +78,19 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
 
   // Remember where the user parked Clippy (debounced; drags fire constantly).
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const write = () => {
       try {
         localStorage.setItem(CLIPPY_OFFSET_STORAGE_KEY, JSON.stringify(offset));
       } catch {
         // ignore quota/unavailable storage
       }
-    }, 300);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(write, 300);
+    window.addEventListener("pagehide", write);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", write);
+    };
   }, [offset]);
 
   const {

@@ -165,7 +165,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
 
   // Debounced save of the Explorer view state (see persistedUi above).
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const write = () => {
       try {
         localStorage.setItem(
           EXPLORER_UI_STORAGE_KEY,
@@ -174,8 +174,13 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
       } catch {
         // ignore quota/unavailable storage
       }
-    }, 300);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(write, 300);
+    window.addEventListener("pagehide", write);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", write);
+    };
   }, [filterKind, filterValue, authorScope, search, sortMode]);
 
   // "New since your last visit": snapshot taken at mount; the live baseline
@@ -187,8 +192,14 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const entitiesForSeenRef = useRef(entities);
   entitiesForSeenRef.current = entities;
   useEffect(() => {
-    return () => {
+    // Baseline writes on window close (unmount) AND on pagehide: closing the
+    // tab without closing Explorer still counts as "seen up to here".
+    const flush = () =>
       saveSeenSnapshot(nextSeenSnapshot(entitiesForSeenRef.current.map((e) => e.key)));
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
     };
   }, []);
   const newEntities = useMemo(
@@ -222,8 +233,10 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
       t = window.setTimeout(save, 200);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", save);
     return () => {
       el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", save);
       window.clearTimeout(t);
       save();
     };

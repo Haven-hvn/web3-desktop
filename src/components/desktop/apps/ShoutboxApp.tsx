@@ -58,15 +58,20 @@ export default function ShoutboxApp() {
   const onlineCount = state.onlineUsers.filter((peer) => peer.isOnline).length;
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const write = () => {
       try {
         if (!draft) localStorage.removeItem(SHOUTBOX_DRAFT_KEY);
         else localStorage.setItem(SHOUTBOX_DRAFT_KEY, draft.slice(0, 5000));
       } catch {
         // ignore quota/unavailable storage
       }
-    }, 300);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(write, 300);
+    window.addEventListener("pagehide", write);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", write);
+    };
   }, [draft]);
 
   const visibleMessages = state.messages.slice(-visibleCount);

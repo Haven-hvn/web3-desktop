@@ -17,6 +17,8 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
+  /* App shell: no pull-to-refresh / scroll chaining out of the desktop. */
+  overscroll-behavior: none;
 }
 
 body {

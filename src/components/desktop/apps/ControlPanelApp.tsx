@@ -9,6 +9,14 @@ import { formatBytes, shortAddress } from "../../../kernel/protocol";
 
 type SettingsTab = "networks" | "keyring" | "mounts" | "clippy" | "appearance";
 
+const SETTINGS_TABS: [SettingsTab, string][] = [
+  ["networks", "🌐 File Shelf & Networks"],
+  ["keyring", "🔑 Unlocks & Storage"],
+  ["mounts", "🧩 App Sources"],
+  ["clippy", "📎 Chat Helper"],
+  ["appearance", "🎨 Appearance"],
+];
+
 export default function ControlPanelApp({ window: win }: { window: WindowInstance }) {
   const {
     config,
@@ -69,20 +77,14 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
   return (
     <div className="app-shell">
       <div className="w98-tabs" role="tablist">
-        {(
-          [
-            ["networks", "🌐 File Shelf & Networks"],
-            ["keyring", "🔑 Unlocks & Storage"],
-            ["mounts", "🧩 App Sources"],
-            ["clippy", "📎 Chat Helper"],
-            ["appearance", "🎨 Appearance"],
-          ] as [SettingsTab, string][]
-        ).map(([id, label]) => (
+        {SETTINGS_TABS.map(([id, label]) => (
           <button
             key={id}
+            id={`settings-tab-${id}`}
             type="button"
             role="tab"
             aria-selected={tab === id}
+            aria-controls="settings-tabpanel"
             className="w98-tab"
             data-active={tab === id}
             onClick={() => setTab(id)}
@@ -92,7 +94,13 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
         ))}
       </div>
 
-      <div className="app-main" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div
+        id="settings-tabpanel"
+        className="app-main"
+        role="tabpanel"
+        aria-labelledby={`settings-tab-${tab}`}
+        style={{ display: "flex", flexDirection: "column", gap: 10 }}
+      >
         {tab === "networks" && (
           <>
             <fieldset className="w98-groupbox">

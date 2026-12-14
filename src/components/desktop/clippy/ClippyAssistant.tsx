@@ -519,6 +519,7 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
         <ClippySprite
           mood={mood}
           unreadCount={unreadCount}
+          expanded={bubbleOpen}
           onClick={handleSpriteClick}
           onPointerDown={handleSpritePointerDown}
         />

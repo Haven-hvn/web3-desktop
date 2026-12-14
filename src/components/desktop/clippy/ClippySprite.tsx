@@ -5,6 +5,8 @@ export type ClippyMood = "idle" | "thinking" | "alert" | "sleeping";
 interface ClippySpriteProps {
   mood: ClippyMood;
   unreadCount: number;
+  /** Whether the chat bubble is currently open (disclosure state). */
+  expanded?: boolean;
   onClick: () => void;
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
 }
@@ -12,6 +14,7 @@ interface ClippySpriteProps {
 export function ClippySprite({
   mood,
   unreadCount,
+  expanded,
   onClick,
   onPointerDown,
 }: ClippySpriteProps) {
@@ -23,6 +26,8 @@ export function ClippySprite({
       onPointerDown={onPointerDown}
       title="Clippy — drag to move, click to chat"
       aria-label="Toggle Clippy Assistant"
+      aria-expanded={expanded}
+      aria-haspopup="dialog"
     >
       <svg
         width="74"

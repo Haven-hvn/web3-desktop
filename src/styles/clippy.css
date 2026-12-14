@@ -44,6 +44,7 @@
   position: relative;
   width: min(350px, calc(100vw - 24px));
   max-height: min(460px, calc(100vh - 150px));
+  max-height: min(460px, calc(100dvh - 150px));
   background: #ffffe1;
   color: #111111;
   border: 1.5px solid #000000;

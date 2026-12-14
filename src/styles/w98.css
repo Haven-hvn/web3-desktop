@@ -338,7 +338,7 @@ a {
   color: var(--theme-on-surface);
   border-top: 1px solid var(--theme-border-light);
   min-height: var(--taskbar-height);
-  padding: 3px 4px;
+  padding: 3px 4px calc(3px + env(safe-area-inset-bottom, 0px));
   position: relative;
   flex: none;
 }

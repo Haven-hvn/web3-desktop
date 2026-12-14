@@ -339,10 +339,10 @@
 
 .start-menu {
   position: fixed;
-  bottom: var(--taskbar-height);
+  bottom: calc(var(--taskbar-height) + env(safe-area-inset-bottom, 0px));
   left: 2px;
   min-width: 290px;
-  max-height: calc(100dvh - var(--taskbar-height) - 8px);
+  max-height: calc(100dvh - var(--taskbar-height) - env(safe-area-inset-bottom, 0px) - 8px);
   display: flex;
   z-index: 10001;
 }

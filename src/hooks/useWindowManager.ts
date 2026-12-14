@@ -393,10 +393,16 @@ export function useWindowManager(
   );
 
   // Debounced session save: drags/resizes fire many state updates, and the
-  // workspace must be resumable whichever moment the tab goes away.
+  // workspace must be resumable whichever moment the tab goes away. The
+  // pagehide flush covers closing the tab inside the debounce window.
   useEffect(() => {
-    const t = window.setTimeout(() => persistWindows(state.windows), 250);
-    return () => window.clearTimeout(t);
+    const flush = () => persistWindows(state.windows);
+    const t = window.setTimeout(flush, 250);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", flush);
+    };
   }, [state.windows]);
 
   const openApp = useCallback(

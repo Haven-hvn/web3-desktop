@@ -19,6 +19,7 @@ const QUICK_PROMPTS = [
 ];
 
 const CLIPPY_OFFSET_STORAGE_KEY = "haven-os:clippy-offset:v1";
+const CLIPPY_DRAFT_STORAGE_KEY = "haven-os:clippy-draft:v1";
 
 /** Clamp a drag offset so the sprite always stays reachable on screen. */
 function clampClippyOffset(x: number, y: number): { x: number; y: number } {
@@ -46,7 +47,25 @@ export function ClippyAssistant({ visible, onHide }: ClippyAssistantProps) {
 
   const [bubbleOpen, setBubbleOpen] = useState(false);
   const [showPeers, setShowPeers] = useState(false);
-  const [draft, setDraft] = useState("");
+  // Half-typed messages survive reloads (cleared on send).
+  const [draft, setDraft] = useState(() => {
+    try {
+      return localStorage.getItem(CLIPPY_DRAFT_STORAGE_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        if (!draft) localStorage.removeItem(CLIPPY_DRAFT_STORAGE_KEY);
+        else localStorage.setItem(CLIPPY_DRAFT_STORAGE_KEY, draft.slice(0, 5000));
+      } catch {
+        // ignore quota/unavailable storage
+      }
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [draft]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);

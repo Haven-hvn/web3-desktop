@@ -9,6 +9,7 @@ import {
 import { useSharedClippyEngine } from "../clippy/useSharedClippyEngine";
 
 const PAGE_SIZE = 100;
+const SHOUTBOX_DRAFT_KEY = "haven-os:shoutbox-draft:v1";
 
 function senderLabel(msg: ClippyMessage): string {
   if (msg.role === "agent") return "📎 Clippy Agent";
@@ -34,7 +35,14 @@ function dayLabel(timestamp: number): string {
 export default function ShoutboxApp() {
   const { state, sendMessage, retry } = useSharedClippyEngine(true);
 
-  const [draft, setDraft] = useState("");
+  // Half-typed messages survive reloads/session restore (cleared on send).
+  const [draft, setDraft] = useState(() => {
+    try {
+      return localStorage.getItem(SHOUTBOX_DRAFT_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -48,6 +56,18 @@ export default function ShoutboxApp() {
   const draftLength = draft.trim().length;
   const overLimit = draftLength > CLIPPY_MESSAGE_MAX_LENGTH;
   const onlineCount = state.onlineUsers.filter((peer) => peer.isOnline).length;
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        if (!draft) localStorage.removeItem(SHOUTBOX_DRAFT_KEY);
+        else localStorage.setItem(SHOUTBOX_DRAFT_KEY, draft.slice(0, 5000));
+      } catch {
+        // ignore quota/unavailable storage
+      }
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [draft]);
 
   const visibleMessages = state.messages.slice(-visibleCount);
   const hasOlder = state.messages.length > visibleMessages.length;

@@ -222,7 +222,7 @@ function reducer(state: WindowManagerState, action: WindowManagerAction): Window
 // load. Dialogs (install/shutdown) and link apps are never persisted — they
 // are transient, not workspace. Capped so a restored session can't bury a
 // returning user (or their bandwidth) under a dozen cold iframes.
-const OPEN_WINDOWS_STORAGE_KEY = "haven-os:open-windows:v1";
+export const OPEN_WINDOWS_STORAGE_KEY = "haven-os:open-windows:v1";
 const RESTORE_MAX_WINDOWS_DESKTOP = 6;
 const RESTORE_MAX_WINDOWS_MOBILE = 3;
 const NON_RESTORABLE_APPS: ReadonlySet<string> = new Set(["install", "shutdown"]);

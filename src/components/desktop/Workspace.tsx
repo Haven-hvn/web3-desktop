@@ -3,6 +3,7 @@ import type { AppDefinition, AppId } from "../../config/apps";
 import { hasEnteredBefore, markEntered, useDesktop } from "../../context/DesktopContext";
 import { useHavenKernel } from "../../context/HavenKernelContext";
 import { promptPwaInstall, usePwaInstallAvailable } from "../../lib/pwaInstall";
+import { OPEN_WINDOWS_STORAGE_KEY } from "../../hooks/useWindowManager";
 import { DesktopIcons } from "./DesktopIcons";
 import { TransferDialog } from "./TransferDialog";
 // Lazy: the Clippy engine (XMTP/GUN glue) shouldn't ride the entry preload
@@ -24,6 +25,17 @@ export function Workspace() {
   const [browserOnline, setBrowserOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine,
   );
+  // Two desktop tabs share one persisted session: the other tab's writes
+  // landing here via `storage` events mean window changes can be overwritten
+  // by that tab. Say so once instead of silently reverting windows.
+  const [crossTabNotice, setCrossTabNotice] = useState(false);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === OPEN_WINDOWS_STORAGE_KEY && e.newValue) setCrossTabNotice(true);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   useEffect(() => {
     const on = () => setBrowserOnline(true);
     const off = () => setBrowserOnline(false);
@@ -508,6 +520,22 @@ export function Workspace() {
           </button>
         </div>
       ) : null}
+
+      {crossTabNotice && (
+        <div className="offline-banner" role="status">
+          <span>
+            ⚠ This desktop is also open in another tab — window changes here may be
+            overwritten by that tab.
+          </span>
+          <button
+            type="button"
+            className="w98-button w98-button-sm"
+            onClick={() => setCrossTabNotice(false)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {!browserOnline && (
         <div className="offline-banner" role="status">

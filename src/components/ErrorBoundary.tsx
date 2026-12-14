@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div
         style={{
           padding: 16,
-          height: this.props.fullScreen ? "100vh" : "100%",
+          height: this.props.fullScreen ? "100dvh" : "100%",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

@@ -101,6 +101,9 @@ export function LoginDialog() {
                 style={{ flex: 1 }}
                 placeholder="Paste an address (0x…) to see what it can open — view only"
                 aria-label="Address to peek at"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={watchInput}
                 onChange={(e) => setWatchInput(e.target.value)}
                 onKeyDown={(e) => {

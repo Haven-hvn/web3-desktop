@@ -112,6 +112,9 @@ export default function WalletApp() {
                   style={{ flex: 1 }}
                   placeholder="Paste an address to peek at its folders (view only)"
                   aria-label="Address to peek at"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={watchInput}
                   onChange={(e) => setWatchInput(e.target.value)}
                   onKeyDown={(e) => {

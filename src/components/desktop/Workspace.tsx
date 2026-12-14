@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { AppDefinition, AppId } from "../../config/apps";
 import { hasEnteredBefore, markEntered, useDesktop } from "../../context/DesktopContext";
 import { useHavenKernel } from "../../context/HavenKernelContext";
@@ -8,9 +8,9 @@ import { TransferDialog } from "./TransferDialog";
 // Lazy: the Clippy engine (XMTP/GUN glue) shouldn't ride the entry preload
 // graph. On desktop widths it arrives a beat after first paint; on mobile
 // (hidden by default) it isn't downloaded until summoned from the tray.
-const ClippyAssistant = lazy(() =>
-  import("./clippy/ClippyAssistant").then((m) => ({ default: m.ClippyAssistant })),
-);
+// Loaded via guarded dynamic import (not React.lazy): a failed chunk must
+// degrade to a small retry pill, never crash the whole desktop.
+type ClippyComponent = ComponentType<{ visible: boolean; onHide: () => void }>;
 import { StartMenu } from "./startmenu/StartMenu";
 import { Taskbar } from "./taskbar/Taskbar";
 import { WindowLayer } from "./windowmanager/WindowLayer";
@@ -48,6 +48,18 @@ export function Workspace() {
   // Compare against the previous value: this effect also runs on mount, and
   // applying the config there would override the narrow-screen hidden start
   // above (Clippy would cover fullscreen app touch zones on phones).
+  const [ClippyComp, setClippyComp] = useState<ClippyComponent | null>(null);
+  const [clippyLoadFailed, setClippyLoadFailed] = useState(false);
+  const loadClippy = useCallback(() => {
+    setClippyLoadFailed(false);
+    void import("./clippy/ClippyAssistant")
+      .then((m) => setClippyComp(() => m.ClippyAssistant))
+      .catch(() => setClippyLoadFailed(true));
+  }, []);
+  useEffect(() => {
+    if (clippyVisible && !ClippyComp && !clippyLoadFailed) loadClippy();
+  }, [clippyVisible, ClippyComp, clippyLoadFailed, loadClippy]);
+
   const prevClippyEnabledRef = useRef(config.clippyEnabled);
   useEffect(() => {
     if (prevClippyEnabledRef.current === config.clippyEnabled) return;
@@ -465,12 +477,26 @@ export function Workspace() {
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        <ClippyAssistant
+      {ClippyComp ? (
+        <ClippyComp
           visible={clippyVisible}
           onHide={() => setClippyVisible(false)}
         />
-      </Suspense>
+      ) : clippyLoadFailed && clippyVisible ? (
+        <div className="clippy-load-failed" role="status">
+          <span>📎 Clippy couldn&apos;t load.</span>
+          <button type="button" className="w98-button w98-button-sm" onClick={loadClippy}>
+            Retry
+          </button>
+          <button
+            type="button"
+            className="w98-button w98-button-sm"
+            onClick={() => window.location.reload()}
+          >
+            Reload desktop
+          </button>
+        </div>
+      ) : null}
 
       {!browserOnline && (
         <div className="offline-banner" role="status">

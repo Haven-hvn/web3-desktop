@@ -2,6 +2,25 @@
    Haven OS 98 — Clippy Desktop Assistant (Multi-User XMTP + Agent)
    ========================================================================== */
 
+/* Chunk-load failure pill (Workspace guards the lazy Clippy import) */
+.clippy-load-failed {
+  position: fixed;
+  right: 18px;
+  bottom: 42px;
+  z-index: 9200;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px;
+  background: #ffffe1;
+  color: #111;
+  border: 1.5px solid #000;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.38);
+  font-size: 12px;
+}
+
 .clippy-root {
   position: fixed;
   right: 18px;

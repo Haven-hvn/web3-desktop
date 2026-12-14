@@ -31,7 +31,8 @@ export interface TransferReport {
 
 const DEFAULT_ALLOWED_ORIGINS = new Set<string>([
   "https://haven-os.pinme.dev",
-  "https://haven.pinme.dev",
+  // NOTE: https://haven.pinme.dev is haven-dapp (video library), not a
+  // desktop host or embedded app — it must never be a bridge peer here.
   "https://haven-tunes.pinme.dev",
   "https://haven-bay.pinme.dev",
   "https://fairhaven.pinme.dev",

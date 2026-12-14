@@ -35,6 +35,11 @@ function ensureListeners(): void {
   });
 }
 
+// Register at module load, not first hook use: beforeinstallprompt can
+// fire before any component mounts (e.g. during the boot screens), and
+// browsers only fire it once — a late listener would miss it forever.
+ensureListeners();
+
 function subscribe(fn: () => void): () => void {
   ensureListeners();
   listeners.add(fn);

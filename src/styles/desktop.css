@@ -415,6 +415,7 @@
 .resize-handle {
   position: absolute;
   z-index: 10;
+  touch-action: none;
 }
 
 .resize-n { top: -3px; left: 6px; right: 6px; height: 6px; cursor: ns-resize; }

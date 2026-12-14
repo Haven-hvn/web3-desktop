@@ -63,6 +63,9 @@ a {
   user-select: none;
   flex: none;
   gap: 6px;
+  /* Window dragging is pointer-driven; without this the browser steals
+     touch drags for scrolling and the window never moves on tablets. */
+  touch-action: none;
 }
 
 .w98-title-bar-active {

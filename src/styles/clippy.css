@@ -317,6 +317,8 @@
   cursor: grab;
   outline: none;
   transition: transform 0.15s ease;
+  /* Dragging uses pointer events; keep touch drags from becoming scrolls. */
+  touch-action: none;
 }
 
 .clippy-sprite:active {

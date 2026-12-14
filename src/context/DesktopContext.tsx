@@ -164,6 +164,14 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     markEntered();
     setPhase("workspace");
     openWith(appId as AppId, launchParams);
+    // Consume the link: drop the query so reloads behave like normal visits
+    // (session restore applies; a deliberately closed app stays closed)
+    // instead of re-arriving as a fresh deep link on every reload.
+    try {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
+    } catch {
+      // History unavailable (sandboxed embeds): the link simply stays.
+    }
     // Mount-only by design (ref-guarded); installedIds/installApp/openWith are stable enough here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

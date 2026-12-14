@@ -200,6 +200,70 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     saveSeenSnapshot(snap);
     setSeenSnapshot(snap);
   };
+
+  // Table scroll position per filter, restored after a reload/remount once
+  // rows exist (best-effort; row paging still clamps to what's rendered).
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollKey = `haven-os:explorer-scroll:${filterKind}:${filterValue}`;
+  const scrollRestoredForRef = useRef<string | null>(null);
+  useEffect(() => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    let t: number | undefined;
+    const save = () => {
+      try {
+        sessionStorage.setItem(scrollKey, String(Math.round(el.scrollTop)));
+      } catch {
+        // ignore unavailable storage
+      }
+    };
+    const onScroll = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(save, 200);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.clearTimeout(t);
+      save();
+    };
+  }, [scrollKey]);
+  useEffect(() => {
+    if (scrollRestoredForRef.current === scrollKey || entities.length === 0) return;
+    const el = tableScrollRef.current;
+    if (!el) return;
+    scrollRestoredForRef.current = scrollKey;
+    let saved = 0;
+    try {
+      const v = Number(sessionStorage.getItem(scrollKey));
+      saved = Number.isFinite(v) && v > 0 ? v : 0;
+    } catch {
+      saved = 0;
+    }
+    if (saved <= 0 || el.scrollTop > 0) return;
+    let cancelled = false;
+    let tries = 0;
+    const userMoved = () => {
+      cancelled = true;
+    };
+    window.addEventListener("wheel", userMoved, { passive: true });
+    window.addEventListener("touchmove", userMoved, { passive: true });
+    const timer = window.setInterval(() => {
+      if (cancelled || tries++ > 30) {
+        window.clearInterval(timer);
+        return;
+      }
+      const max = el.scrollHeight - el.clientHeight;
+      el.scrollTop = Math.min(saved, Math.max(0, max));
+      if (Math.abs(el.scrollTop - saved) < 8) window.clearInterval(timer);
+    }, 100);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("wheel", userMoved);
+      window.removeEventListener("touchmove", userMoved);
+    };
+  }, [scrollKey, entities.length]);
   const [visibleCount, setVisibleCount] = useState(ROW_PAGE);
 
   // A new filter/search/sort starts again from the first page of rows.
@@ -640,7 +704,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
             </div>
           )}
 
-          <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "var(--theme-surface-variant)" }}>
+          <div ref={tableScrollRef} style={{ flex: 1, minHeight: 0, overflow: "auto", background: "var(--theme-surface-variant)" }}>
             <table className="data-table explorer-table">
               <thead>
                 <tr>

@@ -24,52 +24,6 @@ export interface ChainProbeResult {
   error?: string;
 }
 
-export function discoverInjectedWallets(onDiscover: (wallet: DiscoveredWallet) => void): () => void {
-  const seen = new Set<string>();
-
-  const onAnnounce = (event: Event) => {
-    const custom = event as CustomEvent<{
-      info?: { uuid?: string; name?: string; icon?: string };
-      provider?: Eip1193Provider;
-    }>;
-    const info = custom.detail?.info;
-    const provider = custom.detail?.provider;
-    if (!info?.name || !provider) return;
-    const id = info.uuid || info.name;
-    if (seen.has(id)) return;
-    seen.add(id);
-    onDiscover({ id, name: info.name, icon: info.icon, provider });
-  };
-
-  window.addEventListener("eip6963:announceProvider", onAnnounce);
-  window.dispatchEvent(new Event("eip6963:requestProvider"));
-
-  // Legacy window.ethereum fallback
-  const eth = (window as unknown as { ethereum?: Eip1193Provider }).ethereum;
-  if (eth && !seen.has("injected-default")) {
-    seen.add("injected-default");
-    onDiscover({ id: "injected-default", name: "Browser Wallet (window.ethereum)", provider: eth });
-  }
-
-  return () => {
-    window.removeEventListener("eip6963:announceProvider", onAnnounce);
-  };
-}
-
-export async function connectEip1193Wallet(
-  provider: Eip1193Provider,
-): Promise<{ address: string; chainId: number }> {
-  const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
-  if (!accounts || accounts.length === 0) {
-    throw new Error("Your wallet didn't share an account — try connecting again.");
-  }
-  const chainHex = (await provider.request({ method: "eth_chainId" })) as string;
-  return {
-    address: accounts[0],
-    chainId: parseInt(chainHex, 16) || 1,
-  };
-}
-
 export async function signEip712TypedData(
   provider: Eip1193Provider,
   address: string,

@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppDefinition, AppId } from "../../config/apps";
 import { hasEnteredBefore, markEntered, useDesktop } from "../../context/DesktopContext";
 import { useHavenKernel } from "../../context/HavenKernelContext";
 import { promptPwaInstall, usePwaInstallAvailable } from "../../lib/pwaInstall";
 import { DesktopIcons } from "./DesktopIcons";
 import { TransferDialog } from "./TransferDialog";
-import { ClippyAssistant } from "./clippy/ClippyAssistant";
+// Lazy: the Clippy engine (XMTP/GUN glue) shouldn't ride the entry preload
+// graph. On desktop widths it arrives a beat after first paint; on mobile
+// (hidden by default) it isn't downloaded until summoned from the tray.
+const ClippyAssistant = lazy(() =>
+  import("./clippy/ClippyAssistant").then((m) => ({ default: m.ClippyAssistant })),
+);
 import { StartMenu } from "./startmenu/StartMenu";
 import { Taskbar } from "./taskbar/Taskbar";
 import { WindowLayer } from "./windowmanager/WindowLayer";
@@ -460,10 +465,12 @@ export function Workspace() {
         </div>
       </div>
 
-      <ClippyAssistant
-        visible={clippyVisible}
-        onHide={() => setClippyVisible(false)}
-      />
+      <Suspense fallback={null}>
+        <ClippyAssistant
+          visible={clippyVisible}
+          onHide={() => setClippyVisible(false)}
+        />
+      </Suspense>
 
       {!browserOnline && (
         <div className="offline-banner" role="status">

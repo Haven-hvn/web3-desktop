@@ -66,6 +66,17 @@ export function Workspace() {
     prevClippyEnabledRef.current = config.clippyEnabled;
     setClippyVisible(config.clippyEnabled);
   }, [config.clippyEnabled]);
+  // Browser-tab title follows the active window (tab-searchable, screen
+  // readers announce it on window switches); restored on unmount.
+  const originalTitleRef = useRef(document.title);
+  useEffect(() => {
+    const active = windowManager.windows.find((w) => w.id === windowManager.activeWindowId);
+    document.title = active ? `${active.title} — Desktop 98` : originalTitleRef.current;
+    return () => {
+      document.title = originalTitleRef.current;
+    };
+  }, [windowManager.activeWindowId, windowManager.windows]);
+
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(
     null,

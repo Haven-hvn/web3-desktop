@@ -17,7 +17,7 @@ import { WindowLayer } from "./windowmanager/WindowLayer";
 
 export function Workspace() {
   const { apps, windowManager, setPhase, isInstalled, uninstallApp, viewport } = useDesktop();
-  const { config, arkivProbe, entities, gates, unlockedKeys, refreshUniverse, loadingUniverse } =
+  const { config, arkivProbe, entities, gates, unlockedKeys, refreshUniverse, loadingUniverse, scanError } =
     useHavenKernel();
   const canInstallPwa = usePwaInstallAvailable();
   const [startMenuOpen, setStartMenuOpen] = useState(false);
@@ -502,6 +502,20 @@ export function Workspace() {
         <div className="offline-banner" role="status">
           📴 You&apos;re offline — shared files may not load. Anything already open keeps
           working where it can; the shelf refreshes itself when you reconnect.
+        </div>
+      )}
+
+      {browserOnline && scanError && (
+        <div className="offline-banner" role="alert">
+          <span>⚠ {scanError}</span>
+          <button
+            type="button"
+            className="w98-button w98-button-sm"
+            disabled={loadingUniverse}
+            onClick={() => void refreshUniverse()}
+          >
+            {loadingUniverse ? "Retrying…" : "Retry now"}
+          </button>
         </div>
       )}
 

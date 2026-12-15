@@ -53,6 +53,7 @@ interface ExplorerUiState {
   authorScope: AuthorScope;
   search: string;
   sortMode: "newest" | "oldest" | "name";
+  selectedKey: string | null;
 }
 
 function loadExplorerUiState(): Partial<ExplorerUiState> {
@@ -72,6 +73,7 @@ function loadExplorerUiState(): Partial<ExplorerUiState> {
     if (p.sortMode === "newest" || p.sortMode === "oldest" || p.sortMode === "name") {
       out.sortMode = p.sortMode;
     }
+    if (typeof p.selectedKey === "string") out.selectedKey = p.selectedKey.slice(0, 200);
     return out;
   } catch {
     return {};
@@ -162,6 +164,9 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const [sortMode, setSortMode] = useState<"newest" | "oldest" | "name">(persistedUi.sortMode ?? "newest");
+  const [selectedKey, setSelectedKey] = useState<string | null>(
+    win.launchParams?.entityKey ?? persistedUi.selectedKey ?? null,
+  );
 
   // Debounced save of the Explorer view state (see persistedUi above).
   useEffect(() => {
@@ -169,7 +174,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
       try {
         localStorage.setItem(
           EXPLORER_UI_STORAGE_KEY,
-          JSON.stringify({ filterKind, filterValue, authorScope, search, sortMode }),
+          JSON.stringify({ filterKind, filterValue, authorScope, search, sortMode, selectedKey }),
         );
       } catch {
         // ignore quota/unavailable storage
@@ -181,7 +186,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
       window.clearTimeout(t);
       window.removeEventListener("pagehide", write);
     };
-  }, [filterKind, filterValue, authorScope, search, sortMode]);
+  }, [filterKind, filterValue, authorScope, search, sortMode, selectedKey]);
 
   // "New since your last visit": snapshot taken at mount; the live baseline
   // is rewritten when this window closes (or the badge is clicked), so the
@@ -283,9 +288,6 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   useEffect(() => {
     setVisibleCount(ROW_PAGE);
   }, [filterKind, filterValue, authorScope, search, sortMode]);
-  const [selectedKey, setSelectedKey] = useState<string | null>(
-    win.launchParams?.entityKey ?? null,
-  );
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
   useEffect(() => {

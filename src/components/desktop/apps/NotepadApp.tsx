@@ -34,6 +34,22 @@ export default function NotepadApp({ window: win }: { window: WindowInstance }) 
     }
   }, [text]);
 
+  // Two-step "New note" arm (native confirm() is blocked in sandboxes).
+  const [confirmNew, setConfirmNew] = useState(false);
+  const confirmTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(confirmTimerRef.current), []);
+  const handleNewNote = () => {
+    if (!confirmNew) {
+      setConfirmNew(true);
+      window.clearTimeout(confirmTimerRef.current);
+      confirmTimerRef.current = window.setTimeout(() => setConfirmNew(false), 3000);
+      return;
+    }
+    window.clearTimeout(confirmTimerRef.current);
+    setConfirmNew(false);
+    setText("");
+  };
+
   return (
     <div className="app-shell">
       <textarea
@@ -51,11 +67,9 @@ export default function NotepadApp({ window: win }: { window: WindowInstance }) 
           type="button"
           className="w98-button w98-button-sm"
           disabled={text.length === 0}
-          onClick={() => {
-            if (window.confirm("Start a new note? The current text will be cleared.")) setText("");
-          }}
+          onClick={handleNewNote}
         >
-          New note
+          {confirmNew ? "Clear it? Click again" : "New note"}
         </button>
       </div>
     </div>

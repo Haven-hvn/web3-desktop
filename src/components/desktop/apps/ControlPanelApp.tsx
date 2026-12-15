@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { useTheme } from "../../../context/ThemeProvider";
@@ -57,6 +57,25 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
   const [draft, setDraft] = useState(config);
   const [probeMsg, setProbeMsg] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  // Two-step reset arm (native confirm() is blocked in sandboxes).
+  const [confirmReset, setConfirmReset] = useState(false);
+  const resetTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(resetTimerRef.current), []);
+  const handleReset = () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(() => setConfirmReset(false), 3000);
+      return;
+    }
+    window.clearTimeout(resetTimerRef.current);
+    setConfirmReset(false);
+    resetConfig();
+    setDraft(DEFAULT_CONFIG);
+    setSavedMsg("Settings reset to defaults.");
+    window.setTimeout(() => setSavedMsg(null), 3000);
+  };
 
   const handleSave = () => {
     updateConfig(draft);
@@ -538,15 +557,9 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
           <button
             type="button"
             className="w98-button w98-button-sm"
-            onClick={() => {
-              if (!window.confirm("Reset all settings to their defaults?")) return;
-              resetConfig();
-              setDraft(DEFAULT_CONFIG);
-              setSavedMsg("Settings reset to defaults.");
-              window.setTimeout(() => setSavedMsg(null), 3000);
-            }}
+            onClick={handleReset}
           >
-            Reset Defaults
+            {confirmReset ? "Reset? Click again" : "Reset Defaults"}
           </button>
           <button
             type="button"

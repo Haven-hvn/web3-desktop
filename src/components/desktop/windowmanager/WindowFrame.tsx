@@ -96,6 +96,26 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
     };
   }, [onPointerMove, endDrag]);
 
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  // A freshly opened window takes focus (the icon/button that launched it
+  // stays focused behind the window otherwise, and the next Tab lands back
+  // on the desktop grid). Skipped at boot restores once any window (or the
+  // login field) already holds focus, so only the first window claims it.
+  useEffect(() => {
+    const active = document.activeElement;
+    const inWindow = active instanceof HTMLElement && active.closest(".window-frame") !== null;
+    const typing =
+      active instanceof HTMLInputElement ||
+      active instanceof HTMLTextAreaElement ||
+      (active instanceof HTMLElement && active.isContentEditable);
+    if (!inWindow && !typing) {
+      frameRef.current?.focus({ preventScroll: true });
+    }
+    // Mount-only: subsequent activation is the user's own navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const app = APP_CATALOG[win.appId];
   const fullscreen = isMobile || win.maximized;
   const geometry = fullscreen
@@ -113,6 +133,8 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
         ...(win.minimized ? { display: "none" } : undefined),
       }}
       onPointerDown={() => windowManager.focusWindow(win.id)}
+      ref={frameRef}
+      tabIndex={-1}
       role="article"
       aria-label={win.title}
       aria-hidden={win.minimized || undefined}

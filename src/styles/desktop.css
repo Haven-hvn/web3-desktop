@@ -38,6 +38,23 @@ html {
   border: 2px solid var(--theme-surface-variant, #ffffff);
 }
 
+/* Selection in the classic navy (was browser-default blue in every theme). */
+::selection {
+  background: #000080;
+  color: #fff;
+}
+
+/* No double-tap-zoom delay on controls (drag surfaces keep their own
+   touch-action: none rules, which outrank this element selector). */
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
 .os-root {
   position: fixed;
   inset: 0;

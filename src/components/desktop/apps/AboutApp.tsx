@@ -63,8 +63,9 @@ export default function AboutApp() {
             <div style={{ opacity: 0.75, fontSize: 11, marginTop: 4 }}>
               Keyboard: Tab through icons and buttons, arrow keys walk the desktop
               icons, Enter/Space opens, Esc closes the
-              Start menu, double-click a title bar to maximize, <code>/</code> jumps to
-              search in My Files, App Store, Share Files, Music &amp; Video and Trade, the Meta/Windows
+              Start menu and dialogs, double-click a title bar to maximize, <code>/</code> jumps to
+              search in My Files, App Store, Share Files, Music &amp; Video and Trade, Space
+              plays/pauses in Music &amp; Video, the Meta/Windows
               key opens Start, Win+M minimizes everything, Win+D shows the desktop
               (press again to bring your windows back), and Alt+F4 closes the active window.
             </div>

@@ -28,6 +28,9 @@ function applyTheme(theme: ThemeDefinition) {
     root.style.setProperty(`--theme-${cssVar}`, value);
   }
   root.style.colorScheme = theme.isDark ? "dark" : "light";
+  // Browser chrome (mobile URL bar, PWA splash) follows the active title bar.
+  const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (themeColorMeta) themeColorMeta.content = theme.colors.titleBarActive;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

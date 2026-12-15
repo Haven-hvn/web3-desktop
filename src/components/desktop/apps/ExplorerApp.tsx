@@ -378,6 +378,14 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
   const selectedEntity: HavenEntity | null =
     filtered.find((e) => e.key === selectedKey) ?? filtered[0] ?? null;
 
+  // Roving tabindex: one Tab stop for the whole grid (the selected row, or
+  // the first visible row when the selection is beyond the rendered window);
+  // arrows/Home/End/PgUp/PgDn move focus + selection via jumpToRow.
+  const tabbableRowKey =
+    selectedEntity && visibleRows.some((r) => r.key === selectedEntity.key)
+      ? selectedEntity.key
+      : visibleRows[0]?.key;
+
   const selectedGateEntry: GateDirectoryEntry | undefined =
     filterKind === "gate" ? gates.find((g) => g.gateKey === filterValue) : undefined;
 
@@ -743,8 +751,9 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                       key={entity.key}
                       data-row-key={entity.key}
                       data-selected={selectedEntity?.key === entity.key}
-                      tabIndex={0}
+                      tabIndex={entity.key === tabbableRowKey ? 0 : -1}
                       onKeyDown={(e) => {
+                        const idx = filtered.findIndex((en) => en.key === entity.key);
                         if (e.key === "Enter") {
                           e.preventDefault();
                           openEntityPrimary(entity);
@@ -753,7 +762,6 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                           setSelectedKey(entity.key);
                         } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                           e.preventDefault();
-                          const idx = filtered.findIndex((en) => en.key === entity.key);
                           jumpToRow(
                             e.key === "ArrowDown"
                               ? Math.min(idx + 1, filtered.length - 1)
@@ -765,6 +773,12 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                         } else if (e.key === "End") {
                           e.preventDefault();
                           jumpToRow(filtered.length - 1);
+                        } else if (e.key === "PageDown") {
+                          e.preventDefault();
+                          jumpToRow(Math.min(idx + 10, filtered.length - 1));
+                        } else if (e.key === "PageUp") {
+                          e.preventDefault();
+                          jumpToRow(Math.max(idx - 10, 0));
                         }
                       }}
                       onClick={() => setSelectedKey(entity.key)}

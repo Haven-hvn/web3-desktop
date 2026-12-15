@@ -42,13 +42,13 @@ export function BootMenu() {
         Locked folders open with your wallet. Everything else just opens.
       </div>
       <div className="boot-divider" />
-      <button type="button" className="boot-option" autoFocus onClick={() => setPhase("workspace")}>
+      <button type="button" className="boot-option" autoFocus aria-keyshortcuts="1" onClick={() => setPhase("workspace")}>
         1. Quick start — look around as guest
       </button>
-      <button type="button" className="boot-option" onClick={() => setPhase("splash")}>
+      <button type="button" className="boot-option" aria-keyshortcuts="2" onClick={() => setPhase("splash")}>
         2. Start Desktop — connect wallet first
       </button>
-      <button type="button" className="boot-option" onClick={() => setPhase("bsod")}>
+      <button type="button" className="boot-option" aria-keyshortcuts="3" onClick={() => setPhase("bsod")}>
         3. Retro corner: visit the old DOS screen
       </button>
       <div className="boot-divider" />

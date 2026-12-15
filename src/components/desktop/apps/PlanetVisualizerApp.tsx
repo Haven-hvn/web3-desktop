@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { APP_CATALOG, type AppId } from "../../../config/apps";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
@@ -22,7 +22,21 @@ export default function PlanetVisualizerApp() {
   const { openWith, windowManager } = useDesktop();
   const { entities, gates, arkivProbe, loadingUniverse, refreshUniverse, unlockedKeys } =
     useHavenKernel();
-  const [selectedEntityKey, setSelectedEntityKey] = useState<string | null>(null);
+  const [selectedEntityKey, setSelectedEntityKey] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem("haven-os:welcome-planet") || null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (!selectedEntityKey) return;
+    try {
+      localStorage.setItem("haven-os:welcome-planet", selectedEntityKey);
+    } catch {
+      // ignore unavailable storage
+    }
+  }, [selectedEntityKey]);
   const [linkMsg, setLinkMsg] = useState<string | null>(null);
 
   const sampleEntities = useMemo(() => {

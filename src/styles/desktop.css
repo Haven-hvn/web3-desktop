@@ -15,6 +15,29 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* iOS must not auto-inflate our dense 11px chrome text on rotation. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Scrollbars in the theme's own colors (was: raw UA bars inside windows). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-surface, #c0c0c0) var(--theme-surface-variant, #ffffff);
+}
+*::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+*::-webkit-scrollbar-track {
+  background: var(--theme-surface-variant, #ffffff);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--theme-surface, #c0c0c0);
+  border: 2px solid var(--theme-surface-variant, #ffffff);
+}
+
 .os-root {
   position: fixed;
   inset: 0;

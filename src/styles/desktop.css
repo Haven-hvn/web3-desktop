@@ -10,6 +10,11 @@
   color-scheme: dark;
 }
 
+/* No blue tap flash on touch devices — the pressed state is ours to paint. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .os-root {
   position: fixed;
   inset: 0;

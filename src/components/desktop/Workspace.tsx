@@ -177,6 +177,21 @@ export function Workspace() {
         const id = windowManager.activeWindowId;
         if (id) windowManager.closeWindow(id);
       }
+      // '?' reopens About (where the keyboard guide lives) — never while
+      // typing in a host input/textarea (iframe apps keep their own keys).
+      if (e.key === "?" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const t = e.target as HTMLElement | null;
+        if (
+          t instanceof HTMLInputElement ||
+          t instanceof HTMLTextAreaElement ||
+          t instanceof HTMLSelectElement ||
+          (t !== null && t.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        windowManager.openApp("about");
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === "Meta") {

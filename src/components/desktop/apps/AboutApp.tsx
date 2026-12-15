@@ -67,7 +67,8 @@ export default function AboutApp() {
               search in My Files, App Store, Share Files, Music &amp; Video and Trade, Space
               plays/pauses in Music &amp; Video, the Meta/Windows
               key opens Start, Win+M minimizes everything, Win+D shows the desktop
-              (press again to bring your windows back), and Alt+F4 closes the active window.
+              (press again to bring your windows back), Alt+F4 closes the active window,
+              and <code>?</code> opens this page.
             </div>
           </div>
         </fieldset>

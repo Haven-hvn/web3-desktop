@@ -534,6 +534,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
           style={{ width: 165 }}
           placeholder="Search title or owner…  ( / )"
           aria-label="Filter files"
+          enterKeyHint="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

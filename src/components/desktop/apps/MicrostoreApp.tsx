@@ -105,6 +105,7 @@ export default function MicrostoreApp({ window: win }: { window: WindowInstance 
           style={{ marginLeft: "auto", minWidth: 160 }}
           placeholder="Search apps…  ( / )"
           aria-label="Search apps"
+          enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

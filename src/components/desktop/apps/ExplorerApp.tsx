@@ -919,8 +919,9 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                           `Link copied — it opens this file in ${APP_CATALOG[targetAppId].name}.`,
                         );
                       } else {
-                        window.prompt("Copy this link", url.toString());
-                        setActionMsg("Couldn't copy automatically — the link is in the dialog above.");
+                        // No native prompt: it's blocked in sandboxed embeds.
+                        // The URL is selectable text in the message line below.
+                        setActionMsg(`Couldn't copy automatically — select and copy this link: ${url.toString()}`);
                       }
                     }}
                   >

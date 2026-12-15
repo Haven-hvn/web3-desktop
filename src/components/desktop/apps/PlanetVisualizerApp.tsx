@@ -382,8 +382,9 @@ export default function PlanetVisualizerApp() {
                   if (await copyTextToClipboard(url.toString())) {
                     setLinkMsg(`Link copied — it opens this file in ${APP_CATALOG[targetAppId].name}.`);
                   } else {
-                    window.prompt("Copy this link", url.toString());
-                    setLinkMsg("Couldn't copy automatically — the link is in the dialog above.");
+                    // No native prompt: it's blocked in sandboxed embeds.
+                    // The URL is selectable text in the message line below.
+                    setLinkMsg(`Couldn't copy automatically — select and copy this link: ${url.toString()}`);
                   }
                 }}
               >

@@ -697,7 +697,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", fontSize: 11 }}>
+              <div role="group" aria-label="Show files by" style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", fontSize: 11 }}>
                 <span style={{ opacity: 0.75 }}>Show:</span>
                 {(
                   [
@@ -711,6 +711,7 @@ export default function ExplorerApp({ window: win }: { window: WindowInstance })
                     key={id}
                     type="button"
                     className={`w98-button w98-button-sm ${authorScope === id ? "w98-button-primary" : ""}`}
+                    aria-pressed={authorScope === id}
                     onClick={() => setAuthorScope(id)}
                   >
                     {label}

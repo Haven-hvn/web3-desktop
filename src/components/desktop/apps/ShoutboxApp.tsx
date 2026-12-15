@@ -294,6 +294,7 @@ export default function ShoutboxApp() {
               type="text"
               className="w98-input clippy-input"
               placeholder="Message the room…"
+              enterKeyHint="send"
               value={draft}
               disabled={sending}
               onChange={(e) => setDraft(e.target.value)}

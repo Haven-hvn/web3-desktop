@@ -47,7 +47,8 @@ export function Taskbar({
         id="start-menu-button"
         className="w98-toolbar-button start-button"
         aria-label="Start Menu"
-        aria-pressed={startMenuOpen}
+        aria-haspopup="menu"
+        aria-expanded={startMenuOpen}
         onClick={onToggleStartMenu}
       >
         <span aria-hidden="true">🪐</span>

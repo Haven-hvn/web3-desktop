@@ -1,5 +1,15 @@
 /* Haven OS 98 — Desktop Shell, Boot Screens, Window Frames & Apps */
 
+/* Native chrome (scrollbars, form controls) follows the desktop theme:
+   Observatory Dark and High Contrast are dark surfaces. */
+:root {
+  color-scheme: light;
+}
+:root[data-theme="observatory"],
+:root[data-theme="high-contrast"] {
+  color-scheme: dark;
+}
+
 .os-root {
   position: fixed;
   inset: 0;

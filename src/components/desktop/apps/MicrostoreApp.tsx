@@ -6,8 +6,41 @@ import type { WindowInstance } from "../../../hooks/useWindowManager";
 const CATEGORIES: (AppCategory | "All")[] = ["All", ...START_MENU_CATEGORIES, "More Ideas"];
 
 export default function MicrostoreApp({ window: win }: { window: WindowInstance }) {
-  const [category, setCategory] = useState<AppCategory | "All">("All");
-  const [query, setQuery] = useState("");
+  // Category + search persist, like every other app's view state.
+  const [storePrefs] = useState(() => {
+    const fallback = { category: "All" as AppCategory | "All", query: "" };
+    try {
+      const raw = localStorage.getItem("haven-os:microstore:v1");
+      if (!raw) return fallback;
+      const p = JSON.parse(raw) as { category?: unknown; query?: unknown };
+      return {
+        category:
+          typeof p.category === "string" && (CATEGORIES as string[]).includes(p.category)
+            ? (p.category as AppCategory | "All")
+            : fallback.category,
+        query: typeof p.query === "string" ? p.query.slice(0, 200) : fallback.query,
+      };
+    } catch {
+      return fallback;
+    }
+  });
+  const [category, setCategory] = useState<AppCategory | "All">(storePrefs.category);
+  const [query, setQuery] = useState(storePrefs.query);
+  useEffect(() => {
+    const write = () => {
+      try {
+        localStorage.setItem("haven-os:microstore:v1", JSON.stringify({ category, query }));
+      } catch {
+        // ignore unavailable storage
+      }
+    };
+    const t = window.setTimeout(write, 300);
+    window.addEventListener("pagehide", write);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", write);
+    };
+  }, [category, query]);
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   // '/' jumps to the search box (unless already typing somewhere, or this

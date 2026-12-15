@@ -80,6 +80,7 @@ export function Taskbar({
           return (
             <button
               key={win.id}
+              id={`task-${win.id}`}
               type="button"
               aria-pressed={isActive}
               aria-label={`${win.title}${win.minimized ? " (minimized)" : ""}`}

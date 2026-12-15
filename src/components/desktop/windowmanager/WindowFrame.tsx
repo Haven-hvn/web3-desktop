@@ -116,6 +116,25 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const focusNextTaskButton = () => {
+    const next = document.querySelector<HTMLElement>('.task-button[data-active="true"]');
+    if (next) next.focus({ preventScroll: true });
+    else document.getElementById("start-menu-button")?.focus({ preventScroll: true });
+  };
+
+  // Closing the focused window by any path (Alt+F4, app-initiated) unmounts
+  // the focused element and drops focus to <body>; hand it to the newly
+  // active window's taskbar button (or Start) — never steal it from elsewhere.
+  useEffect(() => {
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        focusNextTaskButton();
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const app = APP_CATALOG[win.appId];
   const fullscreen = isMobile || win.maximized;
   const geometry = fullscreen
@@ -156,7 +175,14 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
             className="w98-title-button"
             aria-label="Minimize"
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => windowManager.minimizeWindow(win.id)}
+            onClick={() => {
+              windowManager.minimizeWindow(win.id);
+              // display:none would drop the focused button to <body>; land
+              // on this window's taskbar button instead.
+              requestAnimationFrame(() => {
+                document.getElementById(`task-${win.id}`)?.focus({ preventScroll: true });
+              });
+            }}
           >
             <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
               <rect x="1" y="7" width="7" height="2" fill="currentColor" />
@@ -184,7 +210,10 @@ export function WindowFrame({ window: win }: WindowFrameProps) {
             className="w98-title-button"
             aria-label="Close"
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => windowManager.closeWindow(win.id)}
+            onClick={() => {
+              windowManager.closeWindow(win.id);
+              requestAnimationFrame(() => focusNextTaskButton());
+            }}
           >
             <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
               <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" />

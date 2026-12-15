@@ -149,6 +149,17 @@ export function TransferDialog() {
     prevActiveCountRef.current = activeCount;
   }, [activeCount]);
 
+  // Escape hides the dialog (same as the _ button) without clearing
+  // transfer records — the ✕ stays the destructive path.
+  useEffect(() => {
+    if (hidden || transfers.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setHidden(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hidden, transfers.length]);
+
   if (transfers.length === 0) return null;
 
   if (hidden) {

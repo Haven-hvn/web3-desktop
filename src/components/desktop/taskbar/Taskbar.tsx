@@ -74,26 +74,29 @@ export function Taskbar({
 
       <div className="taskbar-divider" aria-hidden="true" />
 
-      <div className="taskbar-tasks" role="tablist" aria-label="Open windows">
-        {windowManager.windows.map((win) => (
-          <button
-            key={win.id}
-            type="button"
-            role="tab"
-            aria-selected={windowManager.activeWindowId === win.id && !win.minimized}
-            className="w98-toolbar-button task-button"
-            data-active={windowManager.activeWindowId === win.id && !win.minimized}
-            title={win.title}
-            onClick={() =>
-              win.minimized || windowManager.activeWindowId !== win.id
-                ? windowManager.restoreWindow(win.id)
-                : windowManager.minimizeWindow(win.id)
-            }
-          >
-            <span aria-hidden="true">{APP_CATALOG[win.appId].glyph}</span>
-            {!isMobile && <span className="task-button-label">{win.title}</span>}
-          </button>
-        ))}
+      <div className="taskbar-tasks" role="group" aria-label="Open windows">
+        {windowManager.windows.map((win) => {
+          const isActive = windowManager.activeWindowId === win.id && !win.minimized;
+          return (
+            <button
+              key={win.id}
+              type="button"
+              aria-pressed={isActive}
+              aria-label={`${win.title}${win.minimized ? " (minimized)" : ""}`}
+              className="w98-toolbar-button task-button"
+              data-active={isActive}
+              title={win.title}
+              onClick={() =>
+                win.minimized || windowManager.activeWindowId !== win.id
+                  ? windowManager.restoreWindow(win.id)
+                  : windowManager.minimizeWindow(win.id)
+              }
+            >
+              <span aria-hidden="true">{APP_CATALOG[win.appId].glyph}</span>
+              {!isMobile && <span className="task-button-label">{win.title}</span>}
+            </button>
+          );
+        })}
       </div>
 
       <div className="w98-tray tray">

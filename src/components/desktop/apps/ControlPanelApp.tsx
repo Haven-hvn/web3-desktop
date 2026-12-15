@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDesktop } from "../../../context/DesktopContext";
 import { useHavenKernel } from "../../../context/HavenKernelContext";
 import { useTheme } from "../../../context/ThemeProvider";
@@ -35,9 +35,25 @@ export default function ControlPanelApp({ window: win }: { window: WindowInstanc
   const { themeId, setThemeId, themeList } = useTheme();
   const { windowManager } = useDesktop();
 
-  const [tab, setTab] = useState<SettingsTab>(
-    (win.launchParams?.tab as SettingsTab) || "networks",
-  );
+  const [tab, setTab] = useState<SettingsTab>(() => {
+    // Deep links win; otherwise reopen on the last-used Settings tab.
+    const fromLaunch = win.launchParams?.tab as SettingsTab | undefined;
+    if (fromLaunch && SETTINGS_TABS.some(([id]) => id === fromLaunch)) return fromLaunch;
+    try {
+      const saved = localStorage.getItem("haven-os:settings-tab") as SettingsTab | null;
+      if (saved && SETTINGS_TABS.some(([id]) => id === saved)) return saved;
+    } catch {
+      // ignore unavailable storage
+    }
+    return "networks";
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("haven-os:settings-tab", tab);
+    } catch {
+      // ignore unavailable storage
+    }
+  }, [tab]);
   const [draft, setDraft] = useState(config);
   const [probeMsg, setProbeMsg] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
